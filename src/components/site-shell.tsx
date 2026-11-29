@@ -123,13 +123,13 @@ export function SiteFooter() {
         <span>
           Made by{" "}
           <a
-            href="https://github.com/pranav256"
+            href="https://pranav256.vercel.app"
             target="_blank"
             rel="noreferrer"
           >
-            Pranav
+            Pranav PK
           </a>{" "}
-          & the open-source community.
+          (<a href="https://github.com/pranav256" target="_blank" rel="noreferrer">@pranav256</a>) &amp; the open-source community.
         </span>
         <span>YOUR FOOTAGE. YOUR MACHINE. YOUR RULES.</span>
         <a href="#top" className="back-top">
