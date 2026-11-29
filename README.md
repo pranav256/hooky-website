@@ -131,3 +131,7 @@ uv run pytest tests/test_web_media_smoke.py --run-integration -m integration
 This check uses a local FFmpeg fixture and the real shared caption/render path. It verifies fractional timing, burned caption pixels, center/fit framing, 1080Ã—1920 output and duration, and failure/cancellation publishing. FFmpeg/FFprobe are required; ordinary tests skip it. Engine workflow dispatch can enable it independently of browser pairing. It never calls YouTube, Gemini, or Instagram.
 
 </details>
+
+## Author
+
+Built by **Pranav PK** (`@pranav256`) — [Portfolio](https://pranav256.vercel.app) · [GitHub](https://github.com/pranav256)

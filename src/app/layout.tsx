@@ -21,8 +21,11 @@ export const metadata: Metadata = {
     "hormozi captions",
     "free video clipper",
     "local first video editor",
+    "Pranav PK",
+    "pranav256",
   ],
-  authors: [{ name: "Pranav / Hooky Contributors", url: REPO_URL }],
+  authors: [{ name: "Pranav PK (@pranav256)", url: "https://pranav256.vercel.app" }],
+  creator: "Pranav PK (@pranav256)",
   alternates: {
     canonical: SITE_URL,
   },
@@ -79,6 +82,14 @@ export default function RootLayout({
                 "Open-source video clipper with topic-guided selection, editable captions, named local projects and FFmpeg rendering. AI selection uses your Gemini API key.",
               url: SITE_URL,
               codeRepository: REPO_URL,
+              author: {
+                "@type": "Person",
+                "@id": "https://pranav256.vercel.app/#person",
+                name: "Pranav PK",
+                alternateName: "pranav256",
+                url: "https://pranav256.vercel.app",
+                sameAs: ["https://github.com/pranav256"],
+              },
               offers: {
                 "@type": "Offer",
                 price: "0",

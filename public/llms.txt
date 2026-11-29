@@ -1,0 +1,10 @@
+# Hooky
+
+> Free, open-source AI video clipper and local Studio that turns long-form YouTube videos, podcasts, and local footage into captioned 9:16 Shorts, Reels, and TikToks.
+
+- Author: [Pranav PK (@pranav256)](https://pranav256.vercel.app)
+- Website: https://hoooky.vercel.app
+- Documentation: https://hoooky.vercel.app/docs
+- Source Code: https://github.com/pranav256/Hooky-engine
+- GitHub Profile: https://github.com/pranav256
+- License: MIT
