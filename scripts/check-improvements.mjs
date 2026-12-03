@@ -68,6 +68,8 @@ try {
         }
       });
       await noOverflow();
+      assert((await page.getByRole("button", { name: "Open menu", exact: true }).boundingBox()).width >= 44,
+        "Mobile menu must keep its 44px target at 200% text size.");
     }
 
     let loadFails = true;
