@@ -26,6 +26,10 @@ try {
   for (const width of [390, 768, 1440, 1728]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(`${website}/docs#config`, { waitUntil: "networkidle" });
+    assert.match(await page.title(), /Hooky Docs/);
+    assert.equal(new URL(await page.locator('link[rel="canonical"]').getAttribute("href")).pathname, "/docs");
+    assert.equal(new URL(await page.locator('meta[property="og:url"]').getAttribute("content")).pathname, "/docs");
+    assert.match(await page.locator('meta[property="og:title"]').getAttribute("content"), /Hooky Docs/);
     await page.waitForFunction(() => document.querySelector('a[href="#config"][aria-current="location"]'));
     const search = page.getByRole("searchbox", { name: "Search documentation" });
     await search.fill("  WHISPER_MODEL  ");
