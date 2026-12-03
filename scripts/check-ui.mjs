@@ -56,7 +56,7 @@ const baseFixture = async (route) => {
       id: "batch-fixture", type: "batch", status: "interrupted", progress: 50,
       title: "Selected clips", url: "https://example.com/video",
       request: { clips: [{ title: "Finished" }, { title: "Needs retry" }, { title: "Pending" }] },
-      result: { clips: [{ status: "completed" }, { status: "failed" }] },
+      result: { clips: [{ index: 0, status: "completed" }, { index: 1, status: "failed" }] },
     }] },
     "/api/projects": { projects: [] },
   };

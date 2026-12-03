@@ -550,8 +550,8 @@ export default function DocsPage() {
               <strong>Local security and token authentication</strong>
               <p>
                 Web Studio binds strictly to loopback (<code>127.0.0.1</code>),
-                generates a cryptographically secure one-time session token on
-                each launch, and enforces strict Host/Origin validation to
+                creates a secure local access token and reuses it across
+                launches, and validates local hosts and origins to
                 protect against malicious web scripts or DNS rebinding.
               </p>
             </div>

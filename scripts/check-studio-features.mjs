@@ -25,6 +25,7 @@ try {
     currentPage = page;
     page.on("pageerror", error => errors.push(error.message));
     let jobs = [], starts = 0, exportPayload;
+    let releaseUpload;
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
       if (url.origin === new URL(studio).origin) return route.fallback();
@@ -39,9 +40,12 @@ try {
       if (path === "/api/channels") return route.fulfill({ json: { channels: [] } });
       if (path === "/api/jobs") return route.fulfill({ json: { jobs } });
       if (path === "/api/projects") return route.fulfill({ json: { projects: [] } });
-      if (["/api/analyze/start", "/api/jobs/render_clip"].includes(path)) {
+      if (path === "/api/sources") return new Promise(resolve => {
+        releaseUpload = () => resolve(route.fulfill({ json: { url: "local:" + "a".repeat(32), title: "Uploaded sample", duration: 12, width: 640, height: 360 } }));
+      });
+      if (["/api/analyze/start", "/api/jobs/render_clip", "/api/jobs/batch", "/api/jobs/draft"].includes(path)) {
         const payload = request.postDataJSON();
-        const type = path.includes("analyze") ? "analyze" : "render_clip";
+        const type = path.includes("analyze") ? "analyze" : path.endsWith("batch") ? "batch" : path.endsWith("draft") ? "draft" : "render_clip";
         const job = { id: `${type}_${++starts}`, type, status: "running", progress: 0,
           created_at: Date.now()/1000, updated_at: Date.now()/1000, logs: [], request: payload,
           url: payload.url, title: payload.title || "", result: null };
@@ -62,6 +66,7 @@ try {
       return route.fulfill({ status: 404, json: { detail: "Unexpected fixture route" } });
     });
     await page.goto(studio, { waitUntil: "networkidle" });
+    assert(await page.locator("#draft-preview").isHidden());
     await page.locator("#source-url").fill(source);
     await page.getByLabel("Clip topic", { exact: false }).fill("startup mistakes");
     await page.locator("#clip-topic").press("Enter");
@@ -99,21 +104,106 @@ try {
     await page.locator("#caption-0").fill("Maya explains why our startup failed.");
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
+    await page.getByRole("button", { name: "Render 10-second draft", exact: true }).click();
+    await page.waitForFunction(() => Boolean(activeJobId));
+    jobs[0].status = "completed";
+    jobs[0].result = { draft_url: "data:video/mp4;base64," };
+    await page.waitForFunction(() => !activeJobId);
+    assert(await page.locator("#draft-preview").isVisible());
+    assert.match(await page.locator("#studio-alert").textContent(), /Draft preview ready/);
+    await page.locator("#draft-preview").getByRole("button", { name: "Close preview" }).click();
+    assert(await page.locator("#draft-preview").isHidden());
+
     await page.locator("#top-render-btn").click();
     await page.waitForFunction(() => Boolean(activeJobId));
+    assert(await page.locator("#local-video-file").isDisabled());
     assert.equal(exportPayload.caption_edits[0].text, "Maya explains why our startup failed.");
     assert.equal(exportPayload.caption_edits[0].start, 12.5);
     assert(await page.locator("#caption-0").isDisabled());
     await page.locator("#job-cancel-btn").click();
     await page.waitForFunction(() => !activeJobId);
+    assert(await page.locator("#local-video-file").isEnabled());
     await page.locator("#clip-topic").fill("quantum physics");
     await page.locator("#analyze-btn").click();
     await page.waitForFunction(() => !activeJobId && currentAnalysisTopic === "quantum physics");
     assert.equal(await page.locator(".hook-select").count(), 0);
     assert.match(await page.locator("#hooks-container").textContent(), /No matching spoken moments/);
     assert(await page.locator("#top-render-btn").isDisabled());
+    for (const legacy of [false, true]) {
+      const hooks = [0, 1, 2].map(index => ({ ...hook, id: `rank_${index}`, title: `Rank ${index + 1}`, start: index * 30, end: index * 30 + 20 }));
+      const failed = { id: `make_failed_${legacy}`, type: "make", status: "failed", progress: 75,
+        created_at: Date.now()/1000, logs: [], target: source,
+        request: { target: source, style: "gold", framing: "fit" },
+        output_files: legacy ? ["first.mp4"] : ["first.mp4", "last.mp4"],
+        result: { video_title: "Saved source", hooks, ...(legacy ? {} : { clips: [
+          { index: 0, status: "completed" }, { index: 1, status: "failed" }, { index: 2, status: "completed" },
+        ] }) } };
+      jobs.unshift(failed);
+      await page.evaluate(() => { switchTab("studio"); return loadJobs(); });
+      const history = page.locator(".jobs-history");
+      if (!await history.evaluate(element => element.open)) await history.locator("summary").click();
+      const row = page.locator("#jobs-list li").filter({ hasText: failed.id });
+      assert.match(await row.textContent(), legacy ? /1 of 3 clips saved/ : /2 of 3 clips saved/);
+      await row.getByRole("button", { name: "Resume unfinished clips", exact: true }).click();
+      await page.waitForFunction(() => Boolean(activeJobId));
+      assert.deepEqual(exportPayload.clips.map(clip => clip.title), legacy ? ["Rank 2", "Rank 3"] : ["Rank 2"]);
+      assert.equal(exportPayload.video_title, "Saved source");
+      assert.equal(exportPayload.style, "gold");
+      assert.equal(exportPayload.framing, "fit");
+      assert.equal(exportPayload.resume_of, failed.id);
+      assert.deepEqual(exportPayload.resume_indices, legacy ? [1, 2] : [1]);
+      const recovery = jobs[0];
+      recovery.status = legacy ? "failed" : "completed";
+      recovery.output_files = ["recovered.mp4"];
+      recovery.result = { clips: recovery.request.clips.map((clip, index) => ({
+        index, status: index === 0 ? "completed" : "failed",
+      })) };
+      await page.waitForFunction(() => !activeJobId);
+      await page.evaluate(() => loadJobs());
+      if (legacy) {
+        assert.match(await row.textContent(), /2 of 3 clips saved/);
+        const recoveryRow = page.locator("#jobs-list li").filter({ hasText: recovery.id });
+        await recoveryRow.getByRole("button", { name: "Resume unfinished clips", exact: true }).click();
+        await page.waitForFunction(() => Boolean(activeJobId));
+        assert.deepEqual(exportPayload.clips.map(clip => clip.title), ["Rank 3"]);
+        assert.equal(exportPayload.resume_of, recovery.id);
+        assert.deepEqual(exportPayload.resume_indices, [1]);
+        jobs[0].status = "completed";
+        jobs[0].output_files = ["last-recovered.mp4"];
+        jobs[0].result = { clips: [{ index: 0, status: "completed" }] };
+        await page.waitForFunction(() => !activeJobId);
+      }
+      await page.reload({ waitUntil: "networkidle" });
+      await page.waitForFunction(() => !jobsLoading);
+      if (!await history.evaluate(element => element.open)) await history.locator("summary").click();
+      assert.match(await row.textContent(), /3 of 3 clips saved/);
+      assert.equal(await row.getByRole("button", { name: "Resume unfinished clips", exact: true }).count(), 0);
+      const beforeRetry = starts;
+      await page.evaluate(job => retryJob(job), failed);
+      assert.equal(starts, beforeRetry, "Original history requeued clips already recovered by a descendant");
+      if (legacy && [390, 1440].includes(width)) {
+        await history.scrollIntoViewIfNeeded();
+        await history.screenshot({ path: new URL(`studio-resume-${width}.png`, artifacts).pathname.replace(/^\/([A-Za-z]:)/, "$1") });
+      }
+    }
+    await page.locator("#local-video-file").setInputFiles({ name: "meeting.mp4", mimeType: "video/mp4", buffer: Buffer.from("upload fixture") });
+    await page.waitForFunction(() => sourceUploading);
+    assert(await page.locator("#analyze-btn").isDisabled());
+    assert(await page.locator("#execute-make-btn").isDisabled());
+    assert(await page.locator("#source-url").isDisabled());
+    assert(await page.locator("#batch-render-btn").isDisabled());
+    assert(await page.locator("#draft-render-btn").isDisabled());
+    assert(await page.locator("#project-open").isDisabled());
+    assert(await page.locator("#project-name").isDisabled());
+    const uploadDeadline = Date.now() + 5000;
+    while (!releaseUpload && Date.now() < uploadDeadline) await new Promise(resolve => setTimeout(resolve, 20));
+    assert(releaseUpload);
+    releaseUpload();
+    await page.waitForFunction(() => !sourceUploading);
+    assert(await page.locator("#source-url").isEnabled());
+    assert.equal(await page.locator("#source-url").inputValue(), "local:" + "a".repeat(32));
     await context.close();
-    console.log(`Passed topic/caption workflow at ${width}px`);
+    console.log(`Passed topic/caption workflow and Make resume at ${width}px`);
   }
   assert.deepEqual(errors, []);
 } catch (error) {
