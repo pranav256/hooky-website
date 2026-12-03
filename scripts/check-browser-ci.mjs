@@ -45,6 +45,7 @@ const start = (command, args, cwd, env, label) => {
   const child = spawn(command, args, { cwd, env, detached: process.platform !== "win32", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   child.stdout.pipe(log, { end: false });
   child.stderr.pipe(log, { end: false });
+  child.stderr.pipe(process.stderr, { end: false });
   // Save a rejection handler immediately: a missing binary must not leave a server behind.
   child.done = new Promise((accept, reject) => {
     child.once("error", reject);
