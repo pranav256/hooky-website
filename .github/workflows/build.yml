@@ -74,3 +74,4 @@ jobs:
         with:
           name: website-browser-failure
           path: Hooky-website/.design-review/
+          include-hidden-files: true
