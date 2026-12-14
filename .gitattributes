@@ -1,6 +1,5 @@
-# Vercel serves public images directly; keep their bytes in Git.
+# Vercel serves these files directly, so each checkout needs the actual bytes.
 public/images/** -filter -diff -merge -text
 public/og-image.png -filter -diff -merge -text
-
-# Keep the playable sample videos in Git LFS.
-public/videos/*.mp4 filter=lfs diff=lfs merge=lfs -text
+public/apple-touch-icon.png -filter -diff -merge -text
+public/videos/*.mp4 -filter -diff -merge -text

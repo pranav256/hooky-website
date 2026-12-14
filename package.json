@@ -16,7 +16,8 @@
     "check:browser-ci": "node scripts/check-browser-ci.mjs",
     "sync:studio": "node scripts/studio-assets.cjs sync",
     "build:studio-css": "node scripts/studio-assets.cjs css",
-    "test:tooling": "node --test scripts/studio-path.test.cjs"
+    "test:tooling": "node --test scripts/studio-path.test.cjs scripts/brand-assets.test.cjs",
+    "sync:brand": "node scripts/brand-assets.cjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

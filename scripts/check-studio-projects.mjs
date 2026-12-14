@@ -75,7 +75,17 @@ try {
     await page.locator("#source-url").fill(source);
     await page.locator("#analyze-btn").click();
     await page.waitForFunction(() => !activeJobId && CURRENT_HOOKS.length === 2);
+    await page.locator("#frame-mode-center").click();
+    await page.locator("#crop-x").fill("80");
+    assert.equal(await page.evaluate(() => selectedClipPayload(CURRENT_HOOKS[1]).crop_x), 0.5);
+    await page.locator("#timing-start").fill("-1");
+    await page.locator("#top-render-btn").click();
+    assert.match(await page.locator("#timing-error").textContent(), /Start/);
     await page.locator('[data-hook-id="hook_2"].hook-select').click();
+    assert.equal(await page.locator("#timing-error").textContent(), "");
+    assert.equal(await page.locator("#crop-x").inputValue(), "50");
+    assert.match(await page.locator("#preview-mode-tag").textContent(), /50% \/ 50%/);
+    await page.locator("#crop-x").fill("25");
     assert.equal(await page.locator('[data-hook-id="hook_2"].hook-select').getAttribute("aria-pressed"), "true");
     await page.locator("#caption-0").fill("Corrected founder name.");
     await page.locator("#timing-start").fill("11.5");
@@ -96,6 +106,8 @@ try {
     await open(peer.page, firstId);
     assert.equal(starts, before + 1);
     assert.equal(await peer.page.evaluate(() => selectedHookId), "hook_2");
+    assert.equal(await peer.page.locator("#crop-x").inputValue(), "25");
+    assert.match(await peer.page.locator("#preview-mode-tag").textContent(), /25% \/ 50%/);
     assert.equal(await peer.page.locator("#caption-0").inputValue(), "Corrected founder name.");
     assert.equal(await peer.page.locator("#timing-start").inputValue(), "11.5");
     assert.equal(await peer.page.evaluate(() => activeFramingMode), "center");
@@ -175,6 +187,7 @@ try {
     await page.waitForFunction(() => Boolean(activeJobId));
     assert.equal(exportPayload.caption_edits[0].text, "Final founder caption.");
     assert.equal(exportPayload.start, 11.5);
+    assert.equal(exportPayload.crop_x, 0.25);
     assert(await page.locator("#project-open").isDisabled());
     await page.locator("#job-cancel-btn").click();
     await page.waitForFunction(() => !activeJobId);

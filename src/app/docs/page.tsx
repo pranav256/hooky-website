@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/site-shell";
 import { INSTALL_COMMANDS } from "@/lib/constants";
+import { presetIds, presets } from "@/lib/captions";
 
 function CommandCard({
   command,
@@ -164,7 +166,7 @@ export default function DocsPage() {
               type="search"
               aria-label="Search documentation"
               aria-controls="docs-section-links"
-              placeholder="Search documentation..."
+              placeholder="Search docs"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="docs-search-input"
@@ -279,7 +281,7 @@ export default function DocsPage() {
                     {copiedKey === platform ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <pre>
+                <pre tabIndex={0} aria-label={`${platform === "unix" ? "macOS and Linux" : "Windows"} installation commands`}>
                   <code>{INSTALL_COMMANDS[platform]}</code>
                 </pre>
               </div>
@@ -433,7 +435,7 @@ export default function DocsPage() {
               command:
             </p>
             <div className="code-block">
-              <pre>
+              <pre tabIndex={0} aria-label="Launch Studio command">
                 <code>./main.sh web</code>
               </pre>
             </div>
@@ -499,9 +501,10 @@ export default function DocsPage() {
                 </ul>
               </li>
               <li>
-                <strong>Subtitle styles:</strong> Preview Hormozi, Clean, and
-                Yellow captions before exporting. Preview animation respects
-                reduced motion.
+                <strong>Subtitle styles:</strong> Auto uses the suggested style
+                and falls back to Titanium. The command line calls it Gold and
+                accepts both names. See <a href="#subtitles">all seven styles</a>,
+                including the Yellow preset available in the renderer.
               </li>
               <li>
                 <strong>Editable timing:</strong> Enter start and end seconds,
@@ -630,8 +633,10 @@ export default function DocsPage() {
             <p>
               The original source cues remain unchanged. Corrections belong to
               your Studio work and can be saved in a named project. Source
-              playback and the caption styling canvas are separate previews;
-              review the exported MP4 for actual framing and timing.
+              playback and the caption styling canvas are separate previews.
+              The canvas advances one word every 380 milliseconds. With reduced
+              motion enabled, use <strong>Next caption</strong> to step through
+              the words. Check the MP4 for your clip’s final framing and timing.
             </p>
             <div className="doc-callout">
               <strong>If the source or selection changed</strong>
@@ -900,7 +905,7 @@ export default function DocsPage() {
               performers:
             </p>
             <div className="code-block">
-              <pre>
+              <pre tabIndex={0} aria-label="Channel configuration example">
                 <code>{`# Syntax: @handle | limit=N | min_views=N | scan=N
 @hubermanlab | limit=3 | min_views=250000 | scan=20
 https://www.youtube.com/@TheDiaryOfACEO | limit=2 | min_views=500000
@@ -916,7 +921,7 @@ https://www.youtube.com/@TheDiaryOfACEO | limit=2 | min_views=500000
               overrides:
             </p>
             <div className="code-block">
-              <pre>
+              <pre tabIndex={0} aria-label="Video links configuration example">
                 <code>{`# Syntax: URL_OR_PATH | clips=N | min=S max=S | style=STYLE
 https://www.youtube.com/watch?v=dQw4w9WgXcQ | clips=auto | style=hormozi
 D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</code>
@@ -930,50 +935,31 @@ D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</cod
               <span className="docs-tag">ANIMATION &amp; CAPTIONS</span>
               <h2 className="docs-section-title">Subtitles &amp; Styling</h2>
               <p className="docs-lede">
-                Hooky features a specialized Advanced SubStation Alpha (ASS)
-                engine that generates broadcast-grade, word-by-word animated
-                karaoke subtitles.
+                Studio shows the active word, with the clip title above it for
+                Titanium and Emerald. The exported video highlights each word
+                as it starts and keeps earlier words highlighted until the line
+                changes. Compare both views in the <Link href="/#cockpit">sample editor</Link>.
               </p>
             </div>
 
             <div className="docs-grid-three">
-              <div className="style-card hormozi">
-                <span className="style-badge">PRESET</span>
-                <h3>Hormozi Kinetic Pop</h3>
-                <p>
-                  High-energy uppercase typography, bold font weights, and an
-                  yellow active word highlights.
-                </p>
-                <div className="style-preview hormozi-preview">
-                  YOU DON&apos;T NEED MORE CONTENT.
-                  <br />
-                  <span className="pop-word">YOU NEED BETTER MOMENTS.</span>
-                </div>
-              </div>
-
-              <div className="style-card clean">
-                <span className="style-badge">PRESET</span>
-                <h3>Editorial Clean</h3>
-                <p>
-                  Smaller mixed-case white lettering with soft amber word
-                  highlights and a dark outline.
-                </p>
-                <div className="style-preview clean-preview">
-                  <span>Every story has a punchline. Find it.</span>
-                </div>
-              </div>
-
-              <div className="style-card yellow">
-                <span className="style-badge">PRESET</span>
-                <h3>Cyberpunk Yellow</h3>
-                <p>
-                  Bright yellow word highlights, bold Montserrat lettering, and
-                  black outlines for readable captions.
-                </p>
-                <div className="style-preview yellow-preview">
-                  <code>[00:14] HIGHEST_RETENTION_HOOK</code>
-                </div>
-              </div>
+              {presetIds.map(id => {
+                const preset = presets[id];
+                return (
+                  <div className="style-card" key={id}>
+                    <h3>{preset.label}</h3>
+                    <p>{preset.font} · Up to {preset.limit} words per group</p>
+                    <div className="style-preview" style={{
+                      color: preset.base,
+                      fontFamily: `${preset.font}, ${id === "emerald" ? "monospace" : "sans-serif"}`,
+                      fontWeight: preset.bold ? 700 : 400,
+                      textTransform: preset.upper ? "uppercase" : "none",
+                    }}>
+                      <span style={{ color: preset.highlight }}>Find the</span> moment
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
 

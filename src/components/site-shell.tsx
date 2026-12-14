@@ -3,28 +3,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Code2, Menu, X } from "lucide-react";
 import { REPO_URL } from "@/lib/constants";
-export function HookyMark({ className = "" }: { className?: string }) {
+import brand from "../../public/brand.json";
+export function HookyLogo() {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path d="M5 5h7v9h8V5h7v22h-7v-9h-8v9H5V5Z" fill="currentColor" />
-      <path d="m14 3 4 0-2 26h-4L14 3Z" fill="var(--hooky-bg)" />
+    <svg className="hooky-logo" viewBox="0 0 186 40" fill="currentColor" role="img" aria-label={brand.wordmark}>
+      <path className="logo-mark" transform="scale(1.08)" d={brand.mark} />
+      <g transform="translate(47 0)">
+        <path d={brand.lettering} />
+        <path className="logo-stop" d={brand.stop} />
+      </g>
     </svg>
   );
 }
 function Brand() {
   return (
     <Link href="/" className="brand" aria-label="Hooky home">
-      <span className="brand-symbol">
-        <HookyMark />
-      </span>
-      <span>
-        hooky<span className="brand-period">.</span>
-      </span>
+      <HookyLogo />
     </Link>
   );
 }
@@ -34,6 +28,7 @@ export function SiteHeader({ docs = false }: { docs?: boolean }) {
   const close = () => setOpen(false);
   useEffect(() => {
     if (!open) return;
+    document.querySelector<HTMLAnchorElement>("#site-navigation a")?.focus();
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
@@ -76,6 +71,17 @@ export function SiteHeader({ docs = false }: { docs?: boolean }) {
           </a>
         </nav>
         <div className="header-actions">
+          <label className="appearance-control">
+            <span className="sr-only">Appearance</span>
+            <select data-appearance defaultValue="system" aria-label="Appearance"
+              ref={(control) => {
+                if (control) control.value = document.documentElement.dataset.appearance || "system";
+              }}>
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
           <Link href="/#install" className="button button-accent button-small">
             Get Hooky <ArrowUpRight size={16} />
           </Link>

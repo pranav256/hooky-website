@@ -1,0 +1,87 @@
+.site-header { border-bottom-width: 2px; }
+.website h2 { font-weight: 900; letter-spacing: -.065em; line-height: .98; }
+.website .section-heading h2 { font-size: min(13vw, clamp(2.8rem, 5vw, 5rem)); }
+.website .hero-copy > .eyebrow { color: #d1d6ff; font-family: var(--hooky-sans); }
+.website .hero-description { font-size: 1rem; max-width: 23rem; margin-top: 2rem; }
+.website .hero-preview { box-shadow: .65rem .65rem 0 #111649; border: 2px solid #fffef1; }
+.website .hero-inner { padding-bottom: 3.75rem; }
+.website .preview-video-export { width: min(100%, 15rem, max(11.5rem, 28vh)); }
+.website .hero-buttons { gap: .8rem; }
+.website .hero-buttons .button-accent { background: #dfff26; color: #171d0c; border-color: #dfff26; }
+.website .hero-rail { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 1rem; }
+.website .features-section { display: grid; grid-template-columns: 1fr 1.1fr; gap: 3rem; }
+.website .features-section .section-heading { display: block; }
+.website .features-section .section-heading > p { margin-top: 1.5rem; }
+.website .feature-list { grid-template-columns: 1fr; margin: 0; }
+.website .feature-row { grid-template-columns: minmax(0, 1fr) 2.75rem; gap: 1rem; padding: clamp(1rem, 2.5vw, 1.75rem); border-top: 2px solid var(--hooky-line); }
+.website .feature-label { grid-column: 1/-1; font-size: .75rem; }
+.website .feature-row h3 { font-family: var(--hooky-sans); font-weight: 800; font-size: 1.5rem; letter-spacing: -.04em; }
+.website .workflow-section { border-top: 2px solid var(--hooky-line); }
+.website .workflow-grid { grid-template-columns: 1fr; }
+.website .workflow-step { display: grid; grid-template-columns: 6rem 1fr 1fr; gap: .75rem 1.5rem; padding: 1.7rem 0; border: 0; border-top: 2px solid var(--hooky-line); background: none; }
+.website .step-top { grid-row: span 2; display: block; }
+.website .step-top > span { font: 900 4.5rem/.9 var(--hooky-display); color: var(--hooky-text); letter-spacing: -.08em; }
+.website .step-top > svg { display: none; }
+.website .workflow-step h3 { font: 800 1.7rem/1.1 var(--hooky-sans); letter-spacing: -.04em; }
+.website .workflow-step > p { margin: 0; }
+.website .step-example { grid-column: 2/-1; margin: 0; padding-top: .5rem; border: 0; }
+.website .studio-section { border-top: 2px solid var(--hooky-line); }
+.website .demo-sidebar { border-bottom: 2px solid var(--hooky-line); display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; }
+.website .demo-sidebar-note { margin: 0 0 0 auto; max-width: 20rem; }
+.website .demo-main { padding: 1.5rem; }
+.website .demo-workbench { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-areas: 'inspector preview' 'moments moments'; gap: 2rem; }
+.website .demo-preview-area { grid-area: preview; min-width: 0; }
+.website .demo-inspector { grid-area: inspector; border: 2px solid var(--hooky-line); padding: 1.25rem; align-self: start; box-shadow: .35rem .35rem 0 var(--hooky-accent); }
+.website .demo-preview { max-width: 20rem; border: 2px solid var(--hooky-line); }
+.website .demo-moments { grid-area: moments; border-top: 2px solid var(--hooky-line); padding-top: 1.5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.website .demo-moments > .demo-panel-title, .website .demo-moments > .score-note, .website .demo-moments > .demo-empty { grid-column: 1/-1; }
+.website .moment-card { margin: 0; min-width: 0; }
+.website .moment-card.selected { border-width: 2px; box-shadow: .2rem .2rem 0 var(--hooky-accent); }
+.website .ownership-section { border-block: 2px solid var(--hooky-line); }
+.website .closing-section { border: 2px solid var(--hooky-text); box-shadow: .5rem .5rem 0 var(--hooky-accent); }
+.website .faq-heading p a { text-decoration: underline; text-underline-offset: .2em; }
+.docs-content h1 { font-weight: 900; letter-spacing: -.065em; line-height: 1; }
+.docs-section h2 { font-weight: 900; letter-spacing: -.04em; }
+.docs-sidebar { border-right-width: 2px; }
+.docs-sidebar-link.active { background: var(--hooky-accent); color: var(--hooky-on-accent); }
+@container (max-width: 70rem) {
+  .website .features-section { gap: 2rem; }
+  .website .hero-inner { gap: 2rem; }
+  .website .hero-section { padding-inline: 2rem; }
+  .website .hero-rail { margin-inline: -2rem; }
+  .website .cut-club-ticket { padding: 1rem .7rem; }
+  .website .cut-club-ticket strong { font-size: 1.5rem; }
+  .website .preview-workspace { padding-inline: 1.5rem; }
+}
+@container (max-width: 50rem) {
+  .website .hero-inner { grid-template-columns: 1fr; gap: 2rem; padding-bottom: 2.5rem; }
+  .website .hero-copy h1 { font-size: min(22vw, clamp(5rem, 19vw, 9rem)); }
+  .website .hero-section { padding: 2rem 1.5rem 0; }
+  .website .hero-screening { width: 85%; max-width: 24rem; }
+  .website .hero-rail { grid-template-columns: 1fr 1fr; margin-inline: -1.5rem; font-size: 1.2rem; }
+  .website .features-section { grid-template-columns: 1fr; }
+  .website .workflow-step { grid-template-columns: 4rem minmax(0, 1fr); }
+  .website .step-top { grid-row: span 3; }
+  .website .step-top > span { font-size: 3.5rem; }
+  .website .workflow-step > p, .website .step-example { grid-column: 2; }
+  .website .demo-workbench { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'preview' 'inspector' 'moments'; }
+  .website .demo-moments { grid-template-columns: 1fr; }
+  .website .demo-main { padding: 1rem; }
+}
+@container (max-width: 22rem) {
+  .website .hero-section, .website .section { padding-inline: 5vw; }
+  .website .hero-rail { margin-inline: -5vw; gap: .5rem; }
+  .website .hero-screening { width: 92%; padding-block: 0; }
+  .website .hero-preview { transform: rotate(1deg); box-shadow: .3rem .3rem 0 #111649; }
+  .website .preview-workspace { grid-template-columns: minmax(0, 1fr); padding: .5rem; }
+  .website .cut-club-stamp, .website .cut-club-ticket { position: relative; inset: auto; display: block; margin: 1.25rem auto; padding: .5rem; text-align: center; }
+  .website .feature-row { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: 5vw; }
+  .website .feature-label { grid-column: 1; gap: .375rem; }
+  .website .feature-row > div + div { grid-column: 1/-1; }
+  .website .feature-row > a { grid-area: 1/2; width: 44px; min-height: 44px; }
+  .website .workflow-step { display: block; }
+  .website .demo-main, .website .demo-inspector, .website .demo-titlebar, .website .demo-statusbar, .website .ownership-proof { padding: .5rem; }
+  .website .demo-sidebar { padding-inline: .5rem; }
+  .website main .button { padding-inline: .5rem; }
+  .website .closing-section { margin-inline: 5vw; padding: .75rem; }
+}

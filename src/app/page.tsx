@@ -1,12 +1,8 @@
-"use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowUpRight,
   Check,
-  ChevronDown,
-  Copy,
   Crop,
   Film,
   FolderOpen,
@@ -19,15 +15,17 @@ import {
 } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-shell";
 import { HeroPreview } from "@/components/hero-preview";
+import { FaqAccordion, HomeMotion, InstallTerminal } from "@/components/home-controls";
 import { StudioDemo } from "@/components/studio-demo";
-import { INSTALL_COMMANDS, REPO_URL } from "@/lib/constants";
+import { REPO_URL } from "@/lib/constants";
 import "./home.css";
+import "./motion.css";
 
 const features = [
   {
     icon: Search,
-    title: "Find a moment about anything.",
-    body: "Add a clip topic to guide hook detection through the transcript. Review the suggestions before you export.",
+    title: "Find the bit. Skip the waffle.",
+    body: "Let Hooky find the moments automatically, or add an optional topic. Review the suggestions before you export.",
     detail: "Topic-guided clipping",
     href: "/docs#topic-clipping",
   },
@@ -69,76 +67,33 @@ const steps = [
     icon: Crop,
   },
 ];
-const faqs = [
-  {
-    q: "Is Hooky really free?",
-    a: "Hooky is free, open-source software under the MIT license. There are no software subscriptions, watermarks or software minute caps. AI hook detection uses your Gemini API key; Google’s API pricing and quotas apply.",
-  },
-  {
-    q: "What stays on my machine?",
-    a: "Video processing, transcription, rendering and saved projects run locally. Transcript text is sent to Google Gemini for AI moment selection. Downloading YouTube sources and optional publishing also use external services.",
-  },
-  {
-    q: "Do I need a powerful computer?",
-    a: "Hooky runs on Windows, macOS and Linux with Python 3.10 or newer and FFmpeg. A GPU is optional. Processing time depends on hardware, source length and settings. Smaller Whisper models suit modest machines.",
-  },
-  {
-    q: "Can I edit what the AI picks?",
-    a: "Yes. Review suggested moments, adjust start and end times, search and correct caption phrases, choose framing and subtitle styles, then export a clip. If a topic finds no matches, try a broader topic or leave it empty.",
-  },
-  {
-    q: "What does a saved project include?",
-    a: "The source URL, topic, suggested moments, selected moment, timing, caption corrections, framing and subtitle choices. Projects survive Studio restarts and history cleanup. They do not back up media or sync to the cloud; the source must remain available to export.",
-  },
-  {
-    q: "Is the studio on this page a real editor?",
-    a: "It’s an interactive sample tour. Sample saves last only for this page visit. Install Hooky to open the real Studio at 127.0.0.1:8000 and work with your own videos.",
-  },
-];
-
 export default function Home() {
-  const [os, setOs] = useState<"unix" | "windows">("unix");
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">(
-    "idle",
-  );
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  useEffect(() => {
-    if (/Win/i.test(navigator.userAgent)) setOs("windows");
-  }, []);
-  const commands = INSTALL_COMMANDS[os];
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(commands);
-      setCopyState("copied");
-    } catch {
-      setCopyState("error");
-    }
-  };
   return (
     <div id="top" className="website">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
       <SiteHeader />
+      <HomeMotion />
       <main id="main-content">
         <section className="hero-section">
           <div className="hero-inner">
             <div className="hero-copy">
               <p className="eyebrow">
-                <span className="live-dot" /> Open-source video clipper
+                Open-source video clipper
               </p>
               <h1>
-                Long story.
-                <br />
-                <span>Short form.</span>
+                <span>LONG</span>{" "}
+                <span>STORY.</span>{" "}
+                <span>SHORT.</span>
               </h1>
               <p className="hero-description">
-                Turn long videos into captioned shorts. Find moments by topic,
-                refine the cut, and save your work in a local Studio.
+                Turn long videos into captioned shorts. Hooky finds the moments.
+                You make the final cut.
               </p>
               <div className="hero-buttons">
                 <a className="button button-accent" href="#install">
-                  Get Hooky <ArrowUpRight size={18} />
+                  Find the good stuff <ArrowUpRight size={18} />
                 </a>
                 <a className="button button-outline" href="#cockpit">
                   Try the sample Studio <ArrowDown size={16} />
@@ -149,11 +104,19 @@ export default function Home() {
                 macOS &amp; Linux
               </p>
             </div>
-            <HeroPreview />
+            <div className="hero-screening" data-cut="screening">
+              <span className="cut-club-stamp">THIS BIT. RIGHT HERE.</span>
+              <HeroPreview />
+              <div className="cut-club-ticket">
+                <span>Keep the story.</span>
+                <strong>Lose <br />the waffle.</strong>
+                <span>Auto picks. Your call.</span>
+              </div>
+            </div>
           </div>
-          <div className="hero-rail">
-            <span>Built for interviews, podcasts and ideas worth sharing.</span>
-            <span>Shorts / Reels / TikTok</span>
+          <div className="hero-rail" data-cut="rail">
+            <span>More replay.</span><span>Less ramble.</span>
+            <span>No watermark.</span><span>All you.</span>
           </div>
         </section>
 
@@ -162,9 +125,9 @@ export default function Home() {
             <div>
               <p className="eyebrow">Inside Hooky</p>
               <h2>
-                A better way to
+                A few seconds.
                 <br />
-                find your next cut.
+                A whole lot to say.
               </h2>
             </div>
             <p>
@@ -174,7 +137,7 @@ export default function Home() {
           </div>
           <div className="feature-list">
             {features.map(({ icon: Icon, title, body, detail, href }) => (
-              <article className="feature-row" key={title}>
+              <article className="feature-row" key={title} data-cut="feature">
                 <div className="feature-label">
                   <Icon size={22} />
                   <span>{detail}</span>
@@ -198,7 +161,7 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">From source to short</p>
-              <h2>Three steps. Your final call.</h2>
+              <h2>Big video.<br />Small commitment.</h2>
             </div>
             <Link className="text-action" href="/docs#quickstart">
               Read the quickstart <ArrowUpRight size={16} />
@@ -206,7 +169,7 @@ export default function Home() {
           </div>
           <div className="workflow-grid">
             {steps.map(({ n, title, body, example, icon: Icon }) => (
-              <article className="workflow-step" key={n}>
+              <article className="workflow-step" key={n} data-cut="step">
                 <div className="step-top">
                   <span>{n}</span>
                   <Icon size={22} />
@@ -223,17 +186,17 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">The local Studio</p>
-              <h2>The cut is yours.</h2>
+              <h2>THIS IS<br />THE BIT.</h2>
             </div>
             <p>
-              Try topic filtering, change a caption, then save and reopen a
-              sample project. This tour uses sample data.
+              Pick a moment and edit its captions. Compare Studio and Export
+              previews, then save and reopen your sample project.
             </p>
           </div>
           <StudioDemo />
           <div className="studio-details">
             <span>
-              <Crop size={16} /> Center crop &amp; fit
+              <Crop size={16} /> Auto, fit &amp; crop
             </span>
             <span>
               <Subtitles size={16} /> Caption presets
@@ -253,7 +216,7 @@ export default function Home() {
               <p className="eyebrow">The rest of your toolkit</p>
               <h2>More than a single cut.</h2>
             </div>
-            <div className="toolkit-grid">
+            <div className="toolkit-grid" data-cut="tools">
               <article>
                 <Radio size={22} />
                 <h3>Channel radar</h3>
@@ -303,7 +266,7 @@ export default function Home() {
               Explore the engine on GitHub <ArrowUpRight size={16} />
             </a>
           </div>
-          <div className="ownership-proof">
+          <div className="ownership-proof" data-cut="price">
             <span className="eyebrow">Software price</span>
             <div className="price-display">
               $0<span> / MIT licensed</span>
@@ -353,67 +316,7 @@ export default function Home() {
               Full setup instructions <ArrowUpRight size={16} />
             </Link>
           </div>
-          <div className="install-terminal">
-            <div className="terminal-bar">
-              <span>
-                <Terminal size={16} /> Clone &amp; check dependencies
-              </span>
-              <span>01 / 03</span>
-            </div>
-            <div className="os-tabs" role="group" aria-label="Operating system">
-              {(["unix", "windows"] as const).map((value) => (
-                <button
-                  key={value}
-                  className={os === value ? "active" : ""}
-                  aria-pressed={os === value}
-                  onClick={() => {
-                    setOs(value);
-                    setCopyState("idle");
-                  }}
-                >
-                  {value === "unix" ? "macOS / Linux" : "Windows"}
-                </button>
-              ))}
-            </div>
-            <div className="terminal-code">
-              <pre>{commands}</pre>
-            </div>
-            <div className="terminal-bottom">
-              <span>Run in {os === "unix" ? "Terminal" : "PowerShell"}.</span>
-              <button
-                onClick={copy}
-                className="button button-outline button-small"
-              >
-                {copyState === "copied" ? (
-                  <Check size={15} />
-                ) : (
-                  <Copy size={15} />
-                )}
-                {copyState === "copied" ? "Copied" : "Copy commands"}
-              </button>
-            </div>
-            <p className="copy-feedback" role="status">
-              {copyState === "error"
-                ? "Clipboard unavailable. Select and copy the commands above."
-                : copyState === "copied"
-                  ? "Commands copied. Paste them into your terminal."
-                  : "The doctor command checks your environment."}
-            </p>
-            <div className="install-next">
-              <span>
-                <b>02</b> Configure{" "}
-                <code>
-                  {os === "unix" ? "./main.sh setup" : ".\\main.ps1 setup"}
-                </code>
-              </span>
-              <span>
-                <b>03</b> Launch{" "}
-                <code>
-                  {os === "unix" ? "./main.sh web" : ".\\main.ps1 web"}
-                </code>
-              </span>
-            </div>
-          </div>
+          <InstallTerminal />
         </section>
 
         <section className="section faq-section">
@@ -427,39 +330,12 @@ export default function Home() {
               </a>
             </p>
           </div>
-          <div className="faq-accordion">
-            {faqs.map((faq, i) => (
-              <div
-                className={`faq-row ${openFaq === i ? "open" : ""}`}
-                key={faq.q}
-              >
-                <h3>
-                  <button
-                    id={`faq-question-${i}`}
-                    aria-expanded={openFaq === i}
-                    aria-controls={`faq-answer-${i}`}
-                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  >
-                    <span>{faq.q}</span>
-                    <ChevronDown size={18} />
-                  </button>
-                </h3>
-                <div
-                  id={`faq-answer-${i}`}
-                  role="region"
-                  aria-labelledby={`faq-question-${i}`}
-                  hidden={openFaq !== i}
-                >
-                  <p>{faq.a}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <FaqAccordion />
         </section>
-        <section className="closing-section">
+        <section className="closing-section" data-cut="closing">
           <div>
             <p className="eyebrow">Your next short starts here</p>
-            <h2>Keep the good parts.</h2>
+            <h2>Good bits.<br />Big energy.</h2>
           </div>
           <a className="button button-accent" href="#install">
             Get Hooky <ArrowUpRight size={18} />

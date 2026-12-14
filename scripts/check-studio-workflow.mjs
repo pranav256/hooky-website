@@ -487,6 +487,8 @@ try {
           await page
             .locator("#timing-" + invalidField)
             .evaluate((el) => el === document.activeElement),
+          JSON.stringify({ width, exportButton, start, end, invalidField,
+            active: await page.evaluate(() => ({ id: document.activeElement?.id, tag: document.activeElement?.tagName })) }),
         );
       }
     }
@@ -756,6 +758,22 @@ try {
       ),
       "Horizontal overflow at " + width,
     );
+    if (width === 390 || width === 1440) {
+      const fontSize = await page.evaluate(() => document.documentElement.style.fontSize);
+      try {
+        const fits = await page.evaluate(() => {
+          document.documentElement.style.fontSize = "200%";
+          return document.documentElement.scrollWidth <= innerWidth &&
+            [...document.querySelectorAll(".studio-actions button, #hook-count, .studio-brand, .appearance-control select")].every((button) => {
+              const bounds = button.getBoundingClientRect();
+              return bounds.left >= 0 && bounds.right <= innerWidth;
+            });
+        });
+        assert(fits, "Studio actions overflow with 200% text");
+      } finally {
+        await page.evaluate((value) => { document.documentElement.style.fontSize = value; }, fontSize);
+      }
+    }
     for (const id of [
       "job-cancel-btn",
       "preview-tab-player",
@@ -869,7 +887,7 @@ try {
   assert.deepEqual(missingAssets, []);
   assert.deepEqual(unknownRoutes, []);
   console.log(
-    "Passed Studio workflow at 390, 768, 1440 and 1728: sequential delayed polls/reconnect, source/job/timing reload, optional health checks, source preview recovery, Start/End export validation, cancel/interrupted history, dirty settings and editor synchronization, safe current/historical gallery URLs, failed-render feedback and retry/retained gallery, clip nudges, subtitle styles, literal text, keyboard focus, bounded logs and geometry.",
+    "Passed Studio workflow at 390, 768, 1440 and 1728: sequential delayed polls/reconnect, source/job/timing reload, optional health checks, source preview recovery, Start/End export validation, cancel/interrupted history, dirty settings and editor synchronization, safe current/historical gallery URLs, failed-render feedback and retry/retained gallery, clip nudges, subtitle styles, literal text, keyboard focus, bounded logs, geometry and 200% text.",
   );
 } catch (error) {
   if (currentPage && !currentPage.isClosed())

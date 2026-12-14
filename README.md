@@ -35,7 +35,8 @@ Open **http://localhost:3000**. Set `NEXT_PUBLIC_SITE_URL` to your deployment's 
 | `src/app/page.tsx` | Landing page and product introduction |
 | `src/app/docs/page.tsx` | Searchable setup and workflow documentation |
 | `src/components/` | Site chrome, hero preview, and sample Studio |
-| `public/brand.css` | Shared Ember colors and design values |
+| `public/brand.json` | Cut Club palettes, play mark and custom Hooky lettering |
+| `scripts/brand-assets.cjs` | Generates web appearance and optional sibling Android assets |
 | `scripts/studio-assets.cjs` | Copies shared assets and compiles Studio styles |
 
 Both apps use system fonts. Studio styles are compiled as CSS (Cascading Style Sheets). Image sources, sample-content notes, icon licenses, and theme attribution live in [public/SOURCES.md](public/SOURCES.md).
@@ -56,7 +57,8 @@ To try a real clip, follow the [engine quick start](https://github.com/pranav256
 The Studio asset tool checks `../Hooky-engine/hooky/web/static`, then the legacy `../Hooky/hooky/web/static`, independently of the invoking directory.
 
 ```sh
-npm run sync:studio       # Copy brand.css and favicon.svg into the engine
+npm run sync:brand        # Generate palette and logo assets
+npm run sync:studio       # Copy palette, logo and appearance script into the engine
 npm run build:studio-css  # Compile the engine's Studio Tailwind CSS
 ```
 
@@ -134,4 +136,4 @@ This check uses a local FFmpeg fixture and the real shared caption/render path. 
 
 ## Author
 
-Built by **Pranav PK** (`@pranav256`) — [Portfolio](https://pranav256.vercel.app) · [GitHub](https://github.com/pranav256)
+Built by **Pranav PK** (`@pranav256`) â€” [Portfolio](https://pranav256.vercel.app) Â· [GitHub](https://github.com/pranav256)

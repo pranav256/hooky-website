@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const studio = process.env.STUDIO_URL || "http://127.0.0.1:8000";
@@ -40,6 +41,10 @@ try {
       if (path === "/api/channels") return route.fulfill({ json: { channels: [] } });
       if (path === "/api/jobs") return route.fulfill({ json: { jobs } });
       if (path === "/api/projects") return route.fulfill({ json: { projects: [] } });
+      if (path === `/api/sources/${"a".repeat(32)}/video`) return route.fulfill({
+        path: fileURLToPath(new URL("../public/videos/hooky-interview-source.mp4", import.meta.url)),
+        contentType: "video/mp4",
+      });
       if (path === "/api/sources") return new Promise(resolve => {
         releaseUpload = () => resolve(route.fulfill({ json: { url: "local:" + "a".repeat(32), title: "Uploaded sample", duration: 12, width: 640, height: 360 } }));
       });
@@ -85,6 +90,28 @@ try {
     assert.equal(await page.locator("#caption-0").inputValue(), "Corrected Maya explains the startup mistake.");
     await page.locator("#preview-tab-canvas").click();
     assert.match(await page.locator("#canvas-subtitle-preview").textContent(), /Corrected/);
+    const captionContrast = await page.evaluate(() => {
+      const luminance = (color) => color.match(/[\d.]+/g).slice(0, 3).map(Number)
+        .map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+      const results = [];
+      for (const appearance of ["light", "dark"]) {
+        document.documentElement.dataset.theme = appearance;
+        for (const subtitle of ["clean", "gold", "emerald", "hormozi", "crimson", "minimal"]) {
+          setSubtitleMode(subtitle);
+          for (const word of document.querySelectorAll("#canvas-subtitle-preview > span")) {
+            const style = getComputedStyle(word);
+            const background = style.backgroundColor === "rgba(0, 0, 0, 0)" ? "rgb(0, 0, 0)" : style.backgroundColor;
+            const [light, dark] = [luminance(style.color), luminance(background)].sort((a, b) => b - a);
+            results.push({ appearance, subtitle, ratio: (light + .05) / (dark + .05) });
+          }
+        }
+      }
+      document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      setSubtitleMode("clean");
+      return results;
+    });
+    assert(captionContrast.every(result => result.ratio >= 4.5), JSON.stringify(captionContrast));
     await first.focus();
     await first.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.id), "caption-1");
@@ -93,6 +120,9 @@ try {
     assert.equal(await page.locator("#clip-topic").inputValue(), "startup mistakes");
     assert.equal(await page.locator("#caption-0").inputValue(), "Corrected Maya explains the startup mistake.");
     await page.locator("#caption-0").fill("");
+    await page.locator("#caption-1").fill("Another edit");
+    assert.match(await page.locator("#caption-edit-status").textContent(), /Enter caption text/);
+    assert(await page.locator("#draft-render-btn").isDisabled());
     await page.locator("#top-render-btn").click();
     assert.equal(starts, 1);
     assert.match(await page.locator("#studio-alert").textContent(), /Correct empty/);
@@ -102,6 +132,13 @@ try {
     await page.locator("#caption-0").fill("Corrected <script> caption & quote.");
     assert.equal(await page.locator("#caption-editor script").count(), 0);
     await page.locator("#caption-0").fill("Maya explains why our startup failed.");
+    await page.locator("#source-url").fill("https://example.com/changed");
+    await page.locator("#caption-search").fill("Maya");
+    assert(await page.locator("#caption-0").isDisabled());
+    assert(await page.locator("#caption-reset").isDisabled());
+    assert(await page.locator("#draft-render-btn").isDisabled());
+    await page.locator("#source-url").fill(source);
+    await page.locator("#caption-search").fill("");
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
     await page.getByRole("button", { name: "Render 10-second draft", exact: true }).click();
@@ -119,7 +156,9 @@ try {
     assert(await page.locator("#local-video-file").isDisabled());
     assert.equal(exportPayload.caption_edits[0].text, "Maya explains why our startup failed.");
     assert.equal(exportPayload.caption_edits[0].start, 12.5);
+    await page.locator("#caption-search").fill("Maya");
     assert(await page.locator("#caption-0").isDisabled());
+    assert(await page.locator("#caption-reset").isDisabled());
     await page.locator("#job-cancel-btn").click();
     await page.waitForFunction(() => !activeJobId);
     assert(await page.locator("#local-video-file").isEnabled());
@@ -202,6 +241,15 @@ try {
     await page.waitForFunction(() => !sourceUploading);
     assert(await page.locator("#source-url").isEnabled());
     assert.equal(await page.locator("#source-url").inputValue(), "local:" + "a".repeat(32));
+    const player = page.locator("#local-source-preview");
+    await player.evaluate(async video => { video.muted = true; await video.play(); });
+    assert(await page.locator("#player-placeholder").isHidden());
+    await page.locator("#preview-tab-canvas").click();
+    assert(await player.evaluate(video => video.paused));
+    await page.locator("#preview-tab-player").click();
+    await player.evaluate(video => video.play());
+    await page.locator("#tab-settings").click();
+    assert(await player.evaluate(video => video.paused));
     await context.close();
     console.log(`Passed topic/caption workflow and Make resume at ${width}px`);
   }

@@ -5,6 +5,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        white: "var(--hooky-text)",
+        black: "#000000",
         paper: "var(--hooky-bg)",
         panel: "var(--hooky-panel)",
         cream: "var(--hooky-raised)",

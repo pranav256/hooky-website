@@ -34,7 +34,7 @@ if (require.main === module) {
   }
   const destination = resolveStudioDir(directory);
   if (action === "sync") {
-    for (const file of ["brand.css", "favicon.svg"]) {
+    for (const file of ["brand.css", "brand-mark.svg", "brand-wordmark.svg", "favicon.svg", "apple-touch-icon.png", "appearance.js"]) {
       copyFileSync(resolve(websiteRoot, "public", file), resolve(destination, file));
     }
     console.log(`Hooky brand synced to ${destination}`);

@@ -1,0 +1,129 @@
+/* The resting state is the server-rendered page. All cuts finish on it. */
+@media (prefers-reduced-motion: no-preference) {
+  .website {
+    --land: cubic-bezier(.16, 1, .3, 1);
+    --splice: cubic-bezier(.65, 0, .35, 1);
+  }
+
+  .website .site-header .hooky-logo,
+  .website .brand[data-played] .hooky-logo,
+  [data-cut="studio"][data-played] .hooky-logo {
+    animation: print-logo .56s var(--land) backwards;
+  }
+  .website .site-header .logo-mark,
+  .website .brand:is(:hover, :focus-visible) .logo-mark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: splice-mark .56s var(--land);
+  }
+  .hero-copy h1 span { animation: title-cut .65s var(--land) backwards; }
+  .hero-copy h1 span:nth-child(2) { animation-delay: 80ms; }
+  .hero-copy h1 span:last-child { animation-delay: 160ms; }
+  .hero-copy h1 span:last-child::after { animation: draw-line .48s .36s var(--splice) backwards; }
+  .hero-description, .hero-buttons, .hero-footnote {
+    animation: lift .56s .22s var(--land) backwards;
+  }
+  .hero-buttons { animation-delay: .3s; }
+  .hero-footnote { animation-delay: .38s; }
+
+  /* A slate over the poster only. The video and controls stay clickable. */
+  .hero-screening[data-played] .hero-preview { animation: deal .64s var(--land); }
+  .hero-screening[data-played] .preview-video-export::before,
+  .hero-screening[data-played] .preview-video-export::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(--hooky-accent);
+    opacity: 0;
+    animation: cut-slate .6s .32s var(--splice) backwards;
+  }
+  .hero-screening[data-played] .preview-video-export::after {
+    background: var(--hooky-bg);
+    mask: url("/brand-mark.svg") center / 48% auto no-repeat;
+    animation: slate-mark .7s .06s var(--land) backwards;
+  }
+  .hero-screening:focus-within .preview-video-export::before,
+  .hero-screening:focus-within .preview-video-export::after { visibility: hidden; }
+  .hero-screening[data-played] .trim-range { animation: trim .7s .52s var(--splice) backwards; }
+  .hero-screening[data-played] .cut-club-stamp { animation: stamp .42s .61s var(--land) backwards; }
+  .hero-screening[data-played] .cut-club-ticket { animation: stamp .45s .85s var(--land) backwards; }
+  .hero-rail[data-played] span,
+  .toolkit-grid[data-played] article,
+  .ownership-proof[data-played] li { animation: lift .52s var(--beat, 0ms) var(--land) backwards; }
+  :is(.hero-rail, .toolkit-grid, .ownership-proof ul) > :nth-child(2) { --beat: 70ms; }
+  :is(.hero-rail, .toolkit-grid, .ownership-proof ul) > :nth-child(3) { --beat: 140ms; }
+  .hero-rail > :nth-child(4) { --beat: 210ms; }
+
+  .website h2[data-played] { animation: lift .58s var(--land); }
+  .feature-row[data-played], .install-terminal[data-played], .closing-section[data-played] {
+    animation: deal .56s var(--land);
+  }
+  .workflow-step { position: relative; }
+  .workflow-step[data-played]::before {
+    content: "";
+    position: absolute;
+    inset: -.125rem 0 auto;
+    height: .125rem;
+    background: var(--hooky-accent);
+    transform-origin: left;
+    animation: draw-line .62s var(--splice);
+  }
+  .step-top > span { display: inline-block; }
+  .workflow-step[data-played] .step-top > span,
+  .ownership-proof[data-played] .price-display { animation: title-cut .56s var(--land); }
+  .workflow-step[data-played] .step-example { animation: lift .5s .12s var(--land) backwards; }
+  .demo-titlebar[data-played] .demo-version { animation: stamp .46s .22s var(--land) backwards; }
+  .faq-row svg, .website .button svg, .feature-row > a svg,
+  .website .text-action svg, .moment-card, .toolkit-grid article > svg {
+    transition: transform .22s var(--land);
+  }
+  .faq-row.open > div, .install-terminal[data-played] pre,
+  .preview-source-ticket[open] .preview-video-source { animation: lift .32s var(--land); }
+  .website :is(.button, .text-action, .feature-row > a):is(:hover, :focus-visible) svg {
+    transform: translate(.18rem, -.18rem);
+  }
+  .website .hero-buttons .button-outline:is(:hover, :focus-visible) svg { transform: translateY(.2rem); }
+  .moment-card:enabled:is(:hover, :focus-visible) { transform: translateY(-.15rem); }
+  .toolkit-grid article:hover > svg { transform: rotate(-10deg) scale(1.12); }
+  .website [data-cut]:focus-within { animation: none; }
+}
+
+@keyframes print-logo {
+  from { clip-path: inset(0 78% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes splice-mark {
+  from { rotate: -18deg; scale: .84; }
+}
+@keyframes title-cut {
+  from { translate: -.16em .15em; clip-path: polygon(0 0, 12% 0, 0 100%, 0 100%); }
+  to { translate: 0; clip-path: polygon(-5% -15%, 120% -15%, 105% 115%, -5% 115%); }
+}
+@keyframes lift {
+  from { translate: 0 .85rem; opacity: .5; }
+}
+@keyframes draw-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes deal {
+  from { translate: 0 1.5rem; scale: .965; rotate: -2deg; }
+}
+@keyframes stamp {
+  from { scale: 1.12; rotate: 6deg; opacity: 0; }
+}
+@keyframes cut-slate {
+  from, to { opacity: 1; }
+  from { clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 0 0, -30% 100%, 0 100%); }
+}
+@keyframes slate-mark {
+  from { scale: .83; rotate: -12deg; opacity: 0; }
+  35%, 66% { scale: 1; rotate: 0deg; opacity: 1; }
+  to { translate: -18% 0; opacity: 0; }
+}
+@keyframes trim {
+  from { transform: translateX(-17%) scaleX(1.8); }
+}

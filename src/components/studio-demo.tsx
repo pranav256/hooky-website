@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
   Check,
@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { HookyMark } from "./site-shell";
+import { captionTrack, presetIds, presets, studioWordMs, type Preset } from "@/lib/captions";
+import { HookyLogo } from "./site-shell";
 
 const moments = [
   {
@@ -37,12 +38,23 @@ const moments = [
     duration: "28s",
   },
 ];
+const framingModes = [
+  { id: "auto", label: "Auto" },
+  { id: "fit", label: "Canvas fit" },
+  { id: "center", label: "Center crop" },
+] as const;
+const captionStyles = ["auto", ...presetIds] as const;
+type CaptionStyle = "auto" | Preset;
+const captionLabel = (id: CaptionStyle) =>
+  id === "auto" ? "Auto" : presets[id].label;
+
 type SampleProject = {
   id: number;
   name: string;
   selected: number;
-  style: string;
-  frame: string;
+  style: CaptionStyle;
+  frame: (typeof framingModes)[number]["id"];
+  crop: Record<number, number>;
   topic: string;
   edits: Record<string, string>;
 };
@@ -50,8 +62,9 @@ const starter: SampleProject = {
   id: 0,
   name: "Creative Mind · first cut",
   selected: 0,
-  style: "bold",
-  frame: "center",
+  style: "auto",
+  frame: "auto",
+  crop: {},
   topic: "",
   edits: {},
 };
@@ -66,11 +79,131 @@ const topicMatches = (topic: string) =>
         .every((word) => `${m.title} ${m.quote}`.toLowerCase().includes(word)),
     );
 
+function CaptionCanvas({ title, track, style, phrase, frame, studio, setStudio, children }: {
+  title: string;
+  track: ReturnType<typeof captionTrack>;
+  style: Preset;
+  phrase: number;
+  frame: "fit" | "center";
+  studio: boolean;
+  setStudio: (studio: boolean) => void;
+  children: ReactNode;
+}) {
+  const { words, lines, duration } = track;
+  const preset = presets[style];
+  const [playing, setPlaying] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const first = Math.max(0, words.findIndex(word => word.phrase === phrase));
+  const start = (inStudio: boolean) => inStudio ? first * studioWordMs : Math.floor((words[first]?.start ?? 0) * 100) * 10;
+  const [position, setPosition] = useState(() => start(studio));
+  const length = studio ? words.length * studioWordMs : duration;
+  const time = Math.floor(position / 10);
+  const line = lines.find(item => item.start <= time && time < item.end);
+  const word = words[Math.floor(position / studioWordMs)];
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      setReduced(motion.matches);
+      if (motion.matches || document.hidden) setPlaying(false);
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !length) return;
+    let previous = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      const elapsed = studio ? studioWordMs : now - previous;
+      previous = now;
+      setPosition(value => (value + elapsed) % length);
+    }, studio ? studioWordMs : 20);
+    return () => window.clearInterval(timer);
+  }, [playing, studio, length]);
+
+  const selectMode = (next: boolean) => {
+    setPlaying(false);
+    setStudio(next);
+    setPosition(start(next));
+  };
+  const advance = () => {
+    if (!reduced) setPlaying(!playing);
+    else if (studio) setPosition((position + studioWordMs) % length);
+    else {
+      const next = words.find(item => Math.floor(item.start * 100) > time);
+      setPosition(Math.floor((next ?? words[0]).start * 100) * 10);
+    }
+  };
+  return (
+    <>
+      <div className="demo-segmented caption-modes" role="group" aria-label="Caption preview">
+        <button aria-pressed={studio} onClick={() => selectMode(true)}>Studio</button>
+        <button aria-pressed={!studio} onClick={() => selectMode(false)}>Export</button>
+      </div>
+      <div className={`demo-preview frame-${frame}`}>
+        {children}
+        {studio && word && (
+          <div className={`demo-caption caption-${style}`}>
+            {(style === "gold" || style === "emerald") && <span className="caption-title">{title}</span>}
+            <span className="caption-word">{word.raw}</span>
+          </div>
+        )}
+        {!studio && line && (
+          <div className="export-caption" style={{
+            bottom: `${preset.margin / 19.2}%`,
+            fontFamily: `${preset.font}, ${style === "emerald" ? "monospace" : "sans-serif"}`,
+            fontSize: `${line.size / 10.8}cqw`,
+            fontWeight: preset.bold ? 700 : 400,
+            color: preset.base,
+            WebkitTextStroke: `${2 * preset.outline / 10.8}cqw ${preset.edge}`,
+            textShadow: preset.shadow ? `0 ${preset.shadow / 10.8}cqw #000` : "none",
+            opacity: playing ? Math.min(1, line.fadeIn ? (time - line.start) / line.fadeIn : 1,
+              line.fadeOut ? (line.end - time) / line.fadeOut : 1) : 1,
+          }}>
+            {line.rows.map((row, i) => (
+              <div key={i}>
+                {row.map((item, j) => (
+                  <span key={j} style={{ color: Math.floor(item.start * 100) <= time ? preset.highlight : preset.base }}>
+                    {j > 0 && " "}{preset.upper ? item.text.toUpperCase() : item.text}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <button className="caption-play button button-outline button-small" disabled={!words.length} onClick={advance}>
+        {reduced ? "Next caption" : playing ? "Pause captions" : "Play captions"}
+      </button>
+      <p className="demo-preview-note">
+        {studio ? "Studio shows one word at a time." : "Export highlights each word using sample timing."}
+      </p>
+    </>
+  );
+}
+
 export function StudioDemo() {
   const [draft, setDraft] = useState(starter);
+  const [studioPreview, setStudioPreview] = useState(true);
   const { id: projectId, name, selected, style, frame, topic, edits } = draft;
+  const previewFrame = frame === "auto" ? "fit" : frame;
+  const previewStyle = style === "auto" ? "gold" : style;
+  const crop = draft.crop[selected] ?? 50;
   const updateDraft = (changes: Partial<SampleProject>) =>
     setDraft((current) => ({ ...current, ...changes }));
+  const setCrop = (value: number) => {
+    const positions = { ...draft.crop };
+    if (value === 50) delete positions[selected];
+    else positions[selected] = value;
+    updateDraft({ crop: positions });
+  };
   const [active, setActive] = useState("studio"),
     [notice, setNotice] = useState(false);
   const [topicInput, setTopicInput] = useState("");
@@ -129,9 +262,9 @@ export function StudioDemo() {
   };
   return (
     <div className="studio-demo">
-      <div className="demo-titlebar">
+      <div className="demo-titlebar" data-cut="studio">
         <div className="demo-brand">
-          <HookyMark /> hooky <span>Studio</span>
+          <HookyLogo /> <span>Studio</span>
         </div>
         <span className="demo-version">Interactive sample tour</span>
       </div>
@@ -278,31 +411,38 @@ export function StudioDemo() {
                     Caption canvas <span>Sample 9:16</span>
                   </div>
                   {matches.length ? (
-                    <div className={`demo-preview frame-${frame}`}>
+                    <CaptionCanvas
+                      key={JSON.stringify([selected, style, previewPhrase, ...phrases.map(p => p.text)])}
+                      title={moment.title}
+                      style={previewStyle}
+                      frame={previewFrame}
+                      studio={studioPreview}
+                      setStudio={setStudioPreview}
+                      track={captionTrack(phrases, previewStyle)}
+                      phrase={previewPhrase}
+                    >
+                      {previewFrame === "fit" && (
+                        <img className="demo-ambient" src="/images/portrait.jpg" alt="" loading="lazy" />
+                      )}
                       <img
                         src="/images/portrait.jpg"
                         alt="Illustrative interview portrait"
                         width="1000"
-                        height="1000"
+                        height="667"
+                        style={previewFrame === "center" ? { objectPosition: `${crop}% center` } : undefined}
                         loading="lazy"
                       />
                       <span className="demo-preview-tag">
                         <Crop size={12} />
-                        {frame === "center" ? "Center crop" : "Canvas fit"}
+                        {frame === "auto" && "Auto · "}
+                        {previewFrame === "center" ? "Center crop" : "Canvas fit"}
                       </span>
-                      <div className={`demo-caption caption-${style}`}>
-                        {phrases[previewPhrase].text}
-                      </div>
-                    </div>
+                    </CaptionCanvas>
                   ) : (
                     <div className="demo-preview-empty">
                       Choose a matching moment to preview.
                     </div>
                   )}
-                  <p className="demo-preview-note">
-                    Illustration of styling. Inspect the real MP4 for final
-                    timing and framing.
-                  </p>
                 </div>
                 <div className="demo-inspector">
                   <div className="demo-panel-title">Framing &amp; captions</div>
@@ -312,42 +452,58 @@ export function StudioDemo() {
                     role="group"
                     aria-label="Sample framing"
                   >
-                    {["center", "fit"].map((f) => (
+                    {framingModes.map(({ id, label }) => (
                       <button
-                        key={f}
-                        aria-pressed={frame === f}
-                        className={frame === f ? "active" : ""}
-                        onClick={() => updateDraft({ frame: f })}
+                        key={id}
+                        aria-pressed={frame === id}
+                        onClick={() => updateDraft({ frame: id })}
                       >
-                        {f === "center" ? "Center" : "Canvas fit"}
+                        {label}
                       </button>
                     ))}
                   </div>
+                  {previewFrame === "center" && matches.length > 0 && (
+                    <div className="demo-crop">
+                      <label htmlFor="demo-crop">Horizontal crop · {crop}%</label>
+                      <button className="text-action" onClick={() => setCrop(50)}>
+                        Reset crop
+                      </button>
+                      <input
+                        id="demo-crop"
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={crop}
+                        aria-valuetext={`${crop}%`}
+                        onChange={(event) => setCrop(event.target.valueAsNumber)}
+                      />
+                    </div>
+                  )}
                   <div className="demo-field-label">
                     <Subtitles size={14} />
                     Caption style
                   </div>
-                  {["bold", "clean", "yellow"].map((s) => (
-                    <button
-                      key={s}
-                      className={`demo-style ${style === s ? "active" : ""}`}
-                      aria-pressed={style === s}
-                      onClick={() => updateDraft({ style: s })}
-                    >
-                      <span className={`style-sample sample-${s}`}>Aa</span>
-                      <span>
-                        {s === "bold"
-                          ? "Bold pop"
-                          : s === "clean"
-                            ? "Clean line"
-                            : "Yellow"}
-                      </span>
-                      {style === s && <Check size={14} />}
-                    </button>
-                  ))}
+                  <div className="demo-styles" role="group" aria-label="Sample caption style">
+                    {captionStyles.map((id) => (
+                      <button
+                        key={id}
+                        className="demo-style"
+                        aria-pressed={style === id}
+                        onClick={() => updateDraft({ style: id })}
+                      >
+                        <span className={`style-sample caption-${id}`} aria-hidden="true">
+                          {id === "auto" ? <Settings2 size={16} /> : "Aa"}
+                        </span>
+                        <span>{captionLabel(id)}</span>
+                        {style === id && <Check size={14} aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
                   <div className="demo-output-spec">
                     <strong>Vertical MP4</strong>
-                    <span>9:16 · No watermark</span>
+                    <span>
+                      9:16 · {style === "auto" ? "Auto (Titanium / Gold)" : captionLabel(style)} · No watermark
+                    </span>
                   </div>
                 </div>
               </div>
@@ -401,6 +557,7 @@ export function StudioDemo() {
                           onClick={() => {
                             const next = { ...edits };
                             delete next[key];
+                            setPreviewPhrase(i);
                             updateDraft({ edits: next });
                           }}
                         >
@@ -487,7 +644,7 @@ export function StudioDemo() {
                   <div>
                     <strong>{project.name}</strong>
                     <span>
-                      {moments[project.selected].time} · {project.style}{" "}
+                      {moments[project.selected].time} · {captionLabel(project.style)}{" "}
                       captions
                     </span>
                   </div>
