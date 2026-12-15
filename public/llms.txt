@@ -6,5 +6,6 @@
 - Website: https://hoooky.vercel.app
 - Documentation: https://hoooky.vercel.app/docs
 - Source Code: https://github.com/pranav256/Hooky-engine
+- Android APK and source: https://github.com/pranav256/hooky-android/releases/latest
 - GitHub Profile: https://github.com/pranav256
 - License: MIT

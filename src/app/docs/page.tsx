@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/site-shell";
-import { INSTALL_COMMANDS } from "@/lib/constants";
+import { ANDROID_APK, ANDROID_RELEASE, ANDROID_REPO, ANDROID_VERSION, INSTALL_COMMANDS } from "@/lib/constants";
 import { presetIds, presets } from "@/lib/captions";
 
 function CommandCard({
@@ -213,8 +213,22 @@ export default function DocsPage() {
               </p>
             </div>
 
+            <div className="doc-callout tip" id="android">
+              <strong>Android 6.0 or newer</strong>
+              <p>
+                <a href={ANDROID_APK}>Download Android APK</a> (v{ANDROID_VERSION}) and open the file to install Hooky.
+                If prompted, allow installs from your browser or file manager. Add your Gemini key in Settings for AI selection.
+              </p>
+              <p>
+                The app sends Gemini caption text, selected images and, when captions are missing, audio segments. The full video stays on your device.
+              </p>
+              <p>
+                <a href={ANDROID_RELEASE}>Release notes and SHA-256</a> · <a href={ANDROID_REPO}>Android source code</a>
+              </p>
+            </div>
+
             <div className="doc-callout tip">
-              <strong>Automated setup</strong>
+              <strong>Automated desktop setup</strong>
               <p>
                 The <code>main.sh</code> and <code>main.ps1</code> launchers
                 manage Python dependencies and check prerequisites. Run{" "}

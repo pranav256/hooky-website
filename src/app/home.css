@@ -56,15 +56,31 @@
 }
 .hero-footnote {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   color: var(--hooky-muted);
   font-size: 0.75rem;
   margin-top: 1.25rem;
 }
-.hero-footnote svg {
+.hero-footnote svg,
+.hero-footnote a {
   color: var(--hooky-accent);
-  margin-top: 0.125rem;
+}
+.hero-footnote a {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.hero-footnote a,
+.android-details a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.android-details {
+  margin-top: .75rem;
+  color: var(--hooky-secondary);
+  font-size: .875rem;
 }
 .hero-rail {
   border-top: 2px solid #171d0c;
@@ -345,8 +361,7 @@
   grid-template-columns: 1fr 1.15fr;
   gap: 5rem;
 }
-.ownership-copy > p:not(.eyebrow),
-.install-intro > p:not(.eyebrow) {
+.ownership-copy > p:not(.eyebrow) {
   margin-top: 1.5rem;
   max-width: 26.25rem;
   line-height: 1.7;

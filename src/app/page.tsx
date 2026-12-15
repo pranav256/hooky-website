@@ -17,7 +17,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-shell";
 import { HeroPreview } from "@/components/hero-preview";
 import { FaqAccordion, HomeMotion, InstallTerminal } from "@/components/home-controls";
 import { StudioDemo } from "@/components/studio-demo";
-import { REPO_URL } from "@/lib/constants";
+import { ANDROID_APK, ANDROID_RELEASE, ANDROID_VERSION, REPO_URL } from "@/lib/constants";
 import "./home.css";
 import "./motion.css";
 
@@ -100,8 +100,8 @@ export default function Home() {
                 </a>
               </div>
               <p className="hero-footnote">
-                <Check size={15} /> Free software · No watermark · Windows,
-                macOS &amp; Linux
+                <Check size={15} /> Free software · No watermark
+                <a href={ANDROID_APK}>Download Android APK <ArrowDown size={14} /></a>
               </p>
             </div>
             <div className="hero-screening" data-cut="screening">
@@ -269,7 +269,7 @@ export default function Home() {
           <div className="ownership-proof" data-cut="price">
             <span className="eyebrow">Software price</span>
             <div className="price-display">
-              $0<span> / MIT licensed</span>
+              $0<span> / open source</span>
             </div>
             <ul>
               <li>
@@ -293,12 +293,14 @@ export default function Home() {
           <div className="install-intro">
             <p className="eyebrow">Get started</p>
             <h2>Make your first cut.</h2>
-            <p>
-              Clone Hooky and check your dependencies. Then run setup, add your
-              Gemini key, and launch Studio.
-            </p>
+            <a className="button button-accent" href={ANDROID_APK}>
+              Download Android APK <ArrowDown size={16} />
+            </a>
+            <div className="android-details">
+              Android 6.0+ · <a href={ANDROID_RELEASE}>v{ANDROID_VERSION} release notes</a>
+            </div>
             <div className="install-requirements">
-              <strong>You’ll need</strong>
+              <strong>On Windows, macOS or Linux</strong>
               <p>
                 Git · Python 3.10+ · FFmpeg
                 <br />

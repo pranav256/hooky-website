@@ -101,15 +101,15 @@ export function InstallTerminal() {
 const faqs = [
   {
     q: "Is Hooky really free?",
-    a: "Hooky is free, open-source software under the MIT license. There are no software subscriptions, watermarks or software minute caps. AI hook detection uses your Gemini API key; Google’s API pricing and quotas apply.",
+    a: "Hooky is free and open source. The desktop engine uses the MIT license. The Android app ships under GPLv3. There are no software subscriptions, watermarks or minute caps. Google’s API pricing and quotas apply when you use your Gemini key.",
   },
   {
     q: "What stays on my machine?",
-    a: "Video processing, transcription, rendering and saved projects run locally. Transcript text is sent to Google Gemini for AI moment selection. Downloading YouTube sources and optional publishing also use external services.",
+    a: "Projects and exports stay on your device. Gemini receives transcript text for AI moment selection. Android also sends selected images and, when captions are missing, audio segments. YouTube downloads and optional publishing use external services.",
   },
   {
     q: "Do I need a powerful computer?",
-    a: "Hooky runs on Windows, macOS and Linux with Python 3.10 or newer and FFmpeg. A GPU is optional. Processing time depends on hardware, source length and settings. Smaller Whisper models suit modest machines.",
+    a: "You can edit directly on Android 6.0 or newer. The desktop engine runs on Windows, macOS and Linux with Python 3.10 or newer and FFmpeg. A GPU is optional. Processing time depends on hardware, source length and settings.",
   },
   {
     q: "Can I edit what the AI picks?",

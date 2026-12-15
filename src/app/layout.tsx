@@ -78,7 +78,7 @@ export default function RootLayout({
               "@type": "SoftwareApplication",
               name: "Hooky",
               applicationCategory: "MultimediaApplication",
-              operatingSystem: "Linux, macOS, Windows",
+              operatingSystem: "Android, Linux, macOS, Windows",
               isAccessibleForFree: true,
               license: "https://opensource.org/licenses/MIT",
               description:
