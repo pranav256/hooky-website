@@ -503,14 +503,6 @@ section[id] {
 .skip-link:focus {
   transform: none;
 }
-.live-dot {
-  display: inline-block;
-  width: 0.375rem;
-  height: 0.375rem;
-  background: var(--hooky-accent);
-  border-radius: 100%;
-  flex-shrink: 0;
-}
 .serif-word {
   font-family: var(--hooky-display);
   font-style: italic;

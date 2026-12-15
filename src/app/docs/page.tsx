@@ -26,25 +26,13 @@ function CommandCard({
   );
 }
 
-function CopyIcon({ copied }: { copied: boolean }) {
+function ConfigRow({ name, value, children }: { name: ReactNode; value?: string; children: ReactNode }) {
   return (
-    <svg
-      width={14}
-      height={14}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={copied ? 3 : 2.2}
-    >
-      {copied ? (
-        <path d="M20 6L9 17l-5-5" />
-      ) : (
-        <>
-          <rect x="9" y="9" width="13" height="13" rx="2" />
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-        </>
-      )}
-    </svg>
+    <tr>
+      <td>{typeof name === "string" ? <code>{name}</code> : name}</td>
+      <td>{value ? <code>{value}</code> : "—"}</td>
+      <td>{children}</td>
+    </tr>
   );
 }
 
@@ -61,46 +49,31 @@ const SECTIONS = [
   { id: "faq", label: "FAQ & Troubleshooting" },
 ];
 
-export default function DocsPage() {
+function DocsSidebar() {
   const [activeSection, setActiveSection] = useState("quickstart");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchText, setSearchText] = useState<Record<string, string>>({});
   const searchInput = useRef<HTMLInputElement>(null);
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [searchText, setSearchText] = useState<string[]>([]);
 
   useEffect(() => {
-    const sections = SECTIONS.map((section) =>
-      document.getElementById(section.id),
-    );
-    setSearchText(
-      Object.fromEntries(
-        SECTIONS.map((section, index) => [
-          section.id,
-          `${section.label} ${sections[index]?.textContent || ""}`
-            .toLowerCase()
-            .replace(/\s+/g, " "),
-        ]),
-      ),
-    );
+    const elements = SECTIONS.map(({ id }) => document.getElementById(id));
+    setSearchText(SECTIONS.map(({ id, label }, i) =>
+      `${id} ${label} ${elements[i]?.textContent || ""}`.toLowerCase(),
+    ));
     let frame = 0;
     const updateSection = () => {
       frame = 0;
-      const scrollPadding =
-        parseFloat(
-          getComputedStyle(document.documentElement).scrollPaddingTop,
-        ) || 0;
-      const current = sections
-        .filter(
-          (section) =>
-            section &&
-            section.getBoundingClientRect().top <=
-              scrollPadding +
-                (parseFloat(getComputedStyle(section).scrollMarginTop) || 0) +
-                1,
-        )
-        .at(-1);
-      setActiveSection(current?.id || "quickstart");
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      for (let i = elements.length - 1; i >= 0; i--) {
+        const section = elements[i];
+        if (!section) continue;
+        const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+        if (section.getBoundingClientRect().top <= padding + margin + 1) {
+          setActiveSection(section.id);
+          return;
+        }
+      }
+      setActiveSection("quickstart");
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(updateSection);
@@ -119,119 +92,112 @@ export default function DocsPage() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("hashchange", onHashChange);
       window.removeEventListener("resize", onScroll);
-      if (copyTimer.current) clearTimeout(copyTimer.current);
     };
   }, []);
 
-  const handleCopy = async (text: string, key: string) => {
-    if (copyTimer.current) clearTimeout(copyTimer.current);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-    } catch {
-      setCopiedKey("clipboard-error");
-    }
-    copyTimer.current = setTimeout(() => setCopiedKey(null), 2500);
-  };
-
-  const searchWords = searchQuery
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const searchWords = searchQuery.toLowerCase().match(/\S+/g) ?? [];
   const filteredSections = searchWords.length
-    ? SECTIONS.filter((section) =>
-        searchWords.every((word) =>
-          `${section.id} ${searchText[section.id] || section.label.toLowerCase()}`.includes(
-            word,
-          ),
-        ),
-      )
+    ? SECTIONS.filter((_, i) => searchWords.every(word => searchText[i]?.includes(word)))
     : SECTIONS;
 
   return (
+    <aside className="docs-sidebar">
+      <div className="docs-search-box">
+        <input
+          ref={searchInput}
+          type="search"
+          aria-label="Search documentation"
+          aria-controls="docs-section-links"
+          placeholder="Search docs"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="docs-search-input"
+        />
+        {searchWords.length > 0 && (
+          <div className="docs-search-feedback">
+            <span role="status">
+              {filteredSections.length} matching{" "}
+              {filteredSections.length === 1 ? "section" : "sections"}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                searchInput.current?.focus();
+              }}
+            >
+              Clear search
+            </button>
+          </div>
+        )}
+      </div>
+
+      <nav
+        id="docs-section-links"
+        className="docs-nav-list"
+        aria-label="Documentation sections"
+      >
+        <span className="docs-nav-category">DOCUMENTATION</span>
+        <div className="docs-section-links">
+          {filteredSections.length === 0 && (
+            <p className="docs-search-empty">
+              No sections found. Try “setup” or “captions”.
+            </p>
+          )}
+          {filteredSections.map((sec) => (
+            <a
+              key={sec.id}
+              href={`#${sec.id}`}
+              onClick={() => setActiveSection(sec.id)}
+              aria-current={
+                activeSection === sec.id ? "location" : undefined
+              }
+              className={`docs-sidebar-link ${activeSection === sec.id ? "active" : ""}`}
+            >
+              {sec.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <div className="docs-sidebar-footer">
+        <p className="docs-meta-text">Hooky Engine 1.0.0</p>
+        <p className="docs-meta-sub">MIT Licensed · Open Source</p>
+      </div>
+    </aside>
+  );
+}
+
+export default function DocsPage() {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+  }, []);
+
+  async function handleCopy(platform: keyof typeof INSTALL_COMMANDS) {
+    try {
+      await navigator.clipboard.writeText(INSTALL_COMMANDS[platform]);
+      setCopiedKey(platform);
+    } catch {
+      setCopiedKey("clipboard-error");
+    }
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopiedKey(null), 2500);
+  }
+
+  return (
     <div id="top" className="site-shell docs-page">
-      <a className="skip-link" href="#docs-content">
-        Skip to documentation
-      </a>
+      <a className="skip-link" href="#docs-content">Skip to documentation</a>
       <SiteHeader docs />
-
-      {/* Docs Body Layout */}
       <div className="docs-container">
-        {/* Left Sticky Sidebar */}
-        <aside className="docs-sidebar">
-          <div className="docs-search-box">
-            <input
-              ref={searchInput}
-              type="search"
-              aria-label="Search documentation"
-              aria-controls="docs-section-links"
-              placeholder="Search docs"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="docs-search-input"
-            />
-            {searchWords.length > 0 && (
-              <div className="docs-search-feedback">
-                <span role="status">
-                  {filteredSections.length} matching{" "}
-                  {filteredSections.length === 1 ? "section" : "sections"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    searchInput.current?.focus();
-                  }}
-                >
-                  Clear search
-                </button>
-              </div>
-            )}
-          </div>
-
-          <nav
-            id="docs-section-links"
-            className="docs-nav-list"
-            aria-label="Documentation sections"
-          >
-            <span className="docs-nav-category">DOCUMENTATION</span>
-            <div className="docs-section-links">
-              {filteredSections.length === 0 && (
-                <p className="docs-search-empty">
-                  No sections found. Try “setup” or “captions”.
-                </p>
-              )}
-              {filteredSections.map((sec) => (
-                <a
-                  key={sec.id}
-                  href={`#${sec.id}`}
-                  onClick={() => setActiveSection(sec.id)}
-                  aria-current={
-                    activeSection === sec.id ? "location" : undefined
-                  }
-                  className={`docs-sidebar-link ${activeSection === sec.id ? "active" : ""}`}
-                >
-                  {sec.label}
-                </a>
-              ))}
-            </div>
-          </nav>
-
-          <div className="docs-sidebar-footer">
-            <p className="docs-meta-text">Hooky Engine 1.0.0</p>
-            <p className="docs-meta-sub">MIT Licensed · Open Source</p>
-          </div>
-        </aside>
-
-        {/* Main Content Area */}
+        <DocsSidebar />
         <main id="docs-content" className="docs-main" tabIndex={-1}>
           {copiedKey === "clipboard-error" && (
             <p role="status" className="doc-callout">
               Clipboard unavailable. Select and copy the command text.
             </p>
           )}
-          {/* SECTION 1: QUICKSTART */}
           <section id="quickstart" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">Getting started</span>
@@ -272,12 +238,13 @@ export default function DocsPage() {
                       ? "macOS / Linux"
                       : "Windows (PowerShell)"}
                   </span>
-                  <button
-                    onClick={() =>
-                      handleCopy(INSTALL_COMMANDS[platform], platform)
-                    }
-                  >
-                    <CopyIcon copied={copiedKey === platform} />
+                  <button onClick={() => handleCopy(platform)}>
+                    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={copiedKey === platform ? 3 : 2.2}>
+                      {copiedKey === platform ? <path d="M20 6L9 17l-5-5" /> : <>
+                        <rect x="9" y="9" width="13" height="13" rx="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </>}
+                    </svg>
                     {copiedKey === platform ? "Copied" : "Copy"}
                   </button>
                 </div>
@@ -328,7 +295,6 @@ export default function DocsPage() {
             </ol>
           </section>
 
-          {/* SECTION 2: THE AUTONOMOUS PIPELINE */}
           <section id="pipeline" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">ARCHITECTURE</span>
@@ -417,7 +383,6 @@ export default function DocsPage() {
             </div>
           </section>
 
-          {/* SECTION 3: WEB STUDIO MANUAL */}
           <section id="web-studio" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">USER INTERFACE</span>
@@ -695,7 +660,6 @@ export default function DocsPage() {
             </p>
           </section>
 
-          {/* SECTION 4: CLI REFERENCE */}
           <section id="cli" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">TERMINAL REFERENCE</span>
@@ -744,7 +708,6 @@ export default function DocsPage() {
             </CommandCard>
           </section>
 
-          {/* SECTION 5: CONFIG & ENVIRONMENT */}
           <section id="config" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">CONFIGURATION</span>
@@ -768,131 +731,51 @@ export default function DocsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td>
-                      <code>GEMINI_API_KEY</code>
-                    </td>
-                    <td>—</td>
-                    <td>Google Gemini API key (free from Google AI Studio).</td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>GEMINI_MODEL</code>
-                    </td>
-                    <td>
-                      <code>gemini-3.8-flash</code>
-                    </td>
-                    <td>
-                      Primary Gemini model for transcript reasoning and viral
-                      scoring.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>GEMINI_MODEL_FALLBACKS</code>
-                    </td>
-                    <td>
-                      <code>gemini-3.1-flash-lite,gemini-flash-latest</code>
-                    </td>
-                    <td>
-                      Automatic fallback chain if rate limits or quota caps are
-                      hit.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>QUALITY</code>
-                    </td>
-                    <td>
-                      <code>highest</code>
-                    </td>
-                    <td>
-                      Source download profile: <code>highest</code> uses up to
-                      1440p for long videos and 2160p for short videos;{" "}
-                      <code>high</code> uses 1080p and 1440p. Exports remain
-                      1080×1920.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>WHISPER_MODEL</code>
-                    </td>
-                    <td>
-                      <code>tiny</code>
-                    </td>
-                    <td>
-                      Whisper model size: <code>tiny</code>, <code>base</code>,
-                      or <code>small</code>.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>WHISPER_COMPUTE</code>
-                    </td>
-                    <td>
-                      <code>int8</code>
-                    </td>
-                    <td>
-                      CPU quantization mode. Memory and speed depend on the
-                      model and source duration.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>SUB_STYLE</code>
-                    </td>
-                    <td>
-                      <code>hormozi</code>
-                    </td>
-                    <td>
-                      Common presets: <code>hormozi</code>, <code>clean</code>,
-                      and <code>yellow</code>. Run <code>./main.sh styles</code>
-                      to list all supported presets and aliases.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>SUB_FONT</code>
-                    </td>
-                    <td>
-                      <code>Preset font</code>
-                    </td>
-                    <td>Font family for burned ASS subtitles.</td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>PARTS_BACKGROUND</code>
-                    </td>
-                    <td>
-                      <code>blur</code>
-                    </td>
-                    <td>
-                      Background for 9:16 portrait fit: <code>blur</code>{" "}
-                      (Gaussian) or <code>plain</code>.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>IG_USERNAME</code> / <code>IG_PASSWORD</code>
-                    </td>
-                    <td>—</td>
-                    <td>
-                      Optional Instagram credentials for autonomous Reels
-                      publishing.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <code>QUEUE_MIN_GAP_MINUTES</code>
-                    </td>
-                    <td>
-                      <code>60</code>
-                    </td>
-                    <td>
-                      Minimum randomized cooldown interval between social
-                      uploads.
-                    </td>
-                  </tr>
+                  <ConfigRow name="GEMINI_API_KEY">
+                    Google Gemini API key (free from Google AI Studio).
+                  </ConfigRow>
+                  <ConfigRow name="GEMINI_MODEL" value="gemini-3.8-flash">
+                    Primary Gemini model for transcript reasoning and viral
+                    scoring.
+                  </ConfigRow>
+                  <ConfigRow name="GEMINI_MODEL_FALLBACKS" value="gemini-3.1-flash-lite,gemini-flash-latest">
+                    Automatic fallback chain if rate limits or quota caps are
+                    hit.
+                  </ConfigRow>
+                  <ConfigRow name="QUALITY" value="highest">
+                    Source download profile: <code>highest</code> uses up to
+                    1440p for long videos and 2160p for short videos;{" "}
+                    <code>high</code> uses 1080p and 1440p. Exports remain
+                    1080×1920.
+                  </ConfigRow>
+                  <ConfigRow name="WHISPER_MODEL" value="tiny">
+                    Whisper model size: <code>tiny</code>, <code>base</code>,
+                    or <code>small</code>.
+                  </ConfigRow>
+                  <ConfigRow name="WHISPER_COMPUTE" value="int8">
+                    CPU quantization mode. Memory and speed depend on the
+                    model and source duration.
+                  </ConfigRow>
+                  <ConfigRow name="SUB_STYLE" value="hormozi">
+                    Common presets: <code>hormozi</code>, <code>clean</code>,
+                    and <code>yellow</code>. Run <code>./main.sh styles</code>
+                    to list all supported presets and aliases.
+                  </ConfigRow>
+                  <ConfigRow name="SUB_FONT" value="Preset font">
+                    Font family for burned ASS subtitles.
+                  </ConfigRow>
+                  <ConfigRow name="PARTS_BACKGROUND" value="blur">
+                    Background for 9:16 portrait fit: <code>blur</code>{" "}
+                    (Gaussian) or <code>plain</code>.
+                  </ConfigRow>
+                  <ConfigRow name={<><code>IG_USERNAME</code> / <code>IG_PASSWORD</code></>}>
+                    Optional Instagram credentials for autonomous Reels
+                    publishing.
+                  </ConfigRow>
+                  <ConfigRow name="QUEUE_MIN_GAP_MINUTES" value="60">
+                    Minimum randomized cooldown interval between social
+                    uploads.
+                  </ConfigRow>
                 </tbody>
               </table>
             </div>
@@ -929,7 +812,6 @@ D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</cod
             </div>
           </section>
 
-          {/* SECTION 6: SUBTITLES & STYLING */}
           <section id="subtitles" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">ANIMATION &amp; CAPTIONS</span>
@@ -963,7 +845,6 @@ D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</cod
             </div>
           </section>
 
-          {/* SECTION 7: FAQ & TROUBLESHOOTING */}
           <section id="faq" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">SUPPORT</span>

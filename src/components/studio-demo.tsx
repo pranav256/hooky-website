@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowDownToLine,
   Check,
@@ -98,7 +98,7 @@ function CaptionCanvas({ title, track, style, phrase, frame, studio, setStudio, 
   const [position, setPosition] = useState(() => start(studio));
   const length = studio ? words.length * studioWordMs : duration;
   const time = Math.floor(position / 10);
-  const line = lines.find(item => item.start <= time && time < item.end);
+  const line = !studio && lines.find(item => item.start <= time && time < item.end);
   const word = words[Math.floor(position / studioWordMs)];
 
   useEffect(() => {
@@ -214,20 +214,14 @@ export function StudioDemo() {
   const [projectMessage, setProjectMessage] = useState("");
   const matches = topicMatches(topic),
     moment = moments[selected];
-  const phrases = [moment.title, moment.quote].map((original, i) => ({
-    original,
-    key: `${selected}-${i}`,
-    text: edits[`${selected}-${i}`] ?? original,
-    i,
-  }));
-  const visiblePhrases = phrases.filter(
-    (phrase) =>
-      phrase.i === focusedPhrase ||
-      captionQuery
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(Boolean)
-        .every((word) => phrase.text.toLowerCase().includes(word)),
+  const phrases = useMemo(() => [moment.title, moment.quote].map((original, i) => {
+    const key = `${selected}-${i}`;
+    return { original, key, text: edits[key] ?? original, i };
+  }), [moment, selected, edits]);
+  const track = useMemo(() => captionTrack(phrases, previewStyle), [phrases, previewStyle]);
+  const searchWords = captionQuery.toLowerCase().match(/\S+/g) ?? [];
+  const visiblePhrases = phrases.filter(({ i, text }) =>
+    i === focusedPhrase || searchWords.every(word => text.toLowerCase().includes(word)),
   );
   const invalidCaption = Object.values(edits).some((text) => !text.trim());
   const current = projects.find((p) => p.id === projectId);
@@ -418,7 +412,7 @@ export function StudioDemo() {
                       frame={previewFrame}
                       studio={studioPreview}
                       setStudio={setStudioPreview}
-                      track={captionTrack(phrases, previewStyle)}
+                      track={track}
                       phrase={previewPhrase}
                     >
                       {previewFrame === "fit" && (
