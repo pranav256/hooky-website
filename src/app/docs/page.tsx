@@ -459,9 +459,9 @@ export default function DocsPage() {
                 <a href="#topic-clipping">Read the topic guide.</a>
               </li>
               <li>
-                <strong>Caption corrections:</strong> Search phrases and edit
-                their text while keeping their source timing. Reset a phrase to
-                its original text.{" "}
+                <strong>Caption editing</strong> lets you search phrases, correct text,
+                split or merge captions and adjust their timing. Reset captions
+                to restore the source.{" "}
                 <a href="#caption-editing">Read the caption guide.</a>
               </li>
               <li>
@@ -600,7 +600,7 @@ export default function DocsPage() {
             <div className="docs-header">
               <span className="docs-tag">Refine the words</span>
               <h2 className="docs-section-title">
-                Search and correct captions
+                Edit caption text and timing
               </h2>
               <p className="docs-lede">
                 Fix a name, spelling or phrase before it is burned into the
@@ -618,8 +618,19 @@ export default function DocsPage() {
                 <strong> Reset</strong> to restore the original when needed.
               </li>
               <li>
-                Inspect the cut and export. Hooky applies your corrected caption
-                text to the MP4 while preserving source timing.
+                Place the cursor inside a phrase and choose <strong>Split at cursor</strong>.
+                Check the estimated timing. Use <strong>Merge with next</strong> to join
+                adjacent phrases after clearing the caption search.
+              </li>
+              <li>
+                Set each caption&apos;s start and end in source seconds, or shift all
+                captions by 0.1 seconds. Times must stay inside the source video.
+                Captions outside the selected clip are excluded from exports.
+              </li>
+              <li>
+                <strong>Undo caption change</strong> reverses the last split, merge or
+                shift. Typing another text or timing edit clears that undo step.
+                Inspect a rendered draft before exporting the final MP4.
               </li>
               <li>
                 Use <strong>Save SRT</strong> in Studio or the Android caption
