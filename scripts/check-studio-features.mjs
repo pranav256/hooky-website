@@ -41,8 +41,9 @@ try {
       if (path === "/api/channels") return route.fulfill({ json: { channels: [] } });
       if (path === "/api/jobs") return route.fulfill({ json: { jobs } });
       if (path === "/api/projects") return route.fulfill({ json: { projects: [] } });
+      if (path === "/api/captions/export") return route.fallback();
       if (path === `/api/sources/${"a".repeat(32)}/video`) return route.fulfill({
-        path: fileURLToPath(new URL("../public/videos/hooky-interview-source.mp4", import.meta.url)),
+        path: fileURLToPath(new URL("../public/stories/clip-1.mp4", import.meta.url)),
         contentType: "video/mp4",
       });
       if (path === "/api/sources") return new Promise(resolve => {
@@ -56,7 +57,7 @@ try {
           url: payload.url, title: payload.title || "", result: null };
         if (type === "analyze") job.result = { status: "success", video_title: "Lessons from a small team",
           topic: payload.topic, selection_mode: "ai", hooks: payload.topic === "quantum physics" ? [] : [hook],
-          recommended_framing: "fit", recommended_style: "clean" };
+          recommended_framing: "fit", recommended_style: "clean", source_duration: 40 };
         else exportPayload = payload;
         jobs.unshift(job);
         return route.fulfill({ json: { job_id: job.id, status: "started" } });
@@ -86,6 +87,23 @@ try {
     const first = page.locator("#caption-0");
     await first.fill("Corrected Maya explains the startup mistake.");
     assert.match(await page.locator("#caption-edit-status").textContent(), /saved in this browser/);
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save SRT", exact: true }).click();
+    const download = await downloadEvent;
+    assert.equal(download.suggestedFilename(), "hooky-captions.srt");
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    const subtitles = Buffer.concat(chunks).toString("utf8");
+    assert.equal(subtitles, "1\r\n00:00:00,000 --> 00:00:04,500\r\nCorrected Maya explains the startup mistake.\r\n\r\n" +
+      "2\r\n00:00:04,500 --> 00:00:11,500\r\nWe built too many features before talking to customers.\r\n\r\n" +
+      "3\r\n00:00:11,500 --> 00:00:20,500\r\nOne clear decision saves everyone time.\r\n\r\n");
+    assert.match(await page.locator("#caption-edit-status").textContent(), /download started/);
+    await page.locator("#caption-editor").screenshot({path: fileURLToPath(new URL(`caption-srt-${width}.png`, artifacts))});
+    await page.route("**/api/captions/export", route => route.fulfill({status: 400, json: {detail: "Caption source changed. Your edits are kept."}}));
+    await page.locator("#caption-download").click();
+    await page.waitForFunction(() => document.getElementById("caption-edit-status").textContent.includes("Caption source changed"));
+    assert.equal(await first.inputValue(), "Corrected Maya explains the startup mistake.");
+    await page.unroute("**/api/captions/export");
     await page.evaluate(() => loadJobs());
     assert.equal(await page.locator("#caption-0").inputValue(), "Corrected Maya explains the startup mistake.");
     await page.locator("#preview-tab-canvas").click();
@@ -114,18 +132,76 @@ try {
     assert(captionContrast.every(result => result.ratio >= 4.5), JSON.stringify(captionContrast));
     await first.focus();
     await first.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement.id), "caption-1");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "caption-start-0");
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => CURRENT_HOOKS.length === 1 && !jobsLoading);
     assert.equal(await page.locator("#clip-topic").inputValue(), "startup mistakes");
     assert.equal(await page.locator("#caption-0").inputValue(), "Corrected Maya explains the startup mistake.");
+    await page.locator("#caption-0").fill("Café 😊 你好");
+    await page.locator("#caption-0").evaluate(field => { field.setSelectionRange(5, 5); field.dispatchEvent(new Event("select")); });
+    await page.getByRole("button", { name: "Split caption 1 at cursor", exact: true }).click();
+    assert.equal(await page.locator(".caption-phrase textarea").count(), 4);
+    assert.equal(await page.locator("#caption-0").inputValue(), "Café");
+    assert.equal(await page.locator("#caption-1").inputValue(), "😊 你好");
+    assert.equal(await page.locator("#caption-end-0").inputValue(), "15");
+    assert.equal(await page.locator("#caption-start-1").inputValue(), "15");
+    assert.match(await page.locator("#caption-edit-status").textContent(), /estimated timing/);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "caption-0");
+    await page.locator("#caption-editor").screenshot({ path: fileURLToPath(new URL(`caption-tools-${width}.png`, artifacts)) });
+    await page.getByRole("button", { name: "Undo caption change", exact: true }).click();
+    assert.equal(await page.locator(".caption-phrase textarea").count(), 3);
+    assert.equal(await page.locator("#caption-0").inputValue(), "Café 😊 你好");
+    await page.locator("#caption-0").evaluate(field => { field.setSelectionRange(5, 5); field.dispatchEvent(new Event("select")); });
+    await page.locator("#caption-split-0").click();
+    await page.locator("#caption-search").fill("Café");
+    assert(await page.locator("#caption-merge-0").isDisabled());
+    await page.locator("#caption-search").fill("");
+    await page.locator("#caption-merge-0").click();
+    assert.equal(await page.locator("#caption-0").inputValue(), "Café\n😊 你好");
+    await page.locator("#caption-later").click();
+    assert.equal(await page.locator("#caption-start-0").inputValue(), "12.6");
+    assert.equal(await page.locator("#caption-end-2").inputValue(), "33.1");
+    await page.locator("#caption-undo").click();
+    assert.equal(await page.locator("#caption-start-0").inputValue(), "12.5");
+    await page.locator("#caption-start-0").fill("12.75");
+    await page.locator("#caption-end-0").fill("14.5");
+    await page.locator("#caption-end-0").press("Tab");
+    const trackDownload = page.waitForEvent("download");
+    await page.locator("#caption-download").click();
+    const trackFile = await trackDownload;
+    const trackStream = await trackFile.createReadStream(), trackParts = [];
+    for await (const part of trackStream) trackParts.push(part);
+    assert.match(Buffer.concat(trackParts).toString("utf8"), /00:00:00,250 --> 00:00:02,000\r\nCafé\r\n😊 你好/);
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => CURRENT_HOOKS.length === 1 && !jobsLoading);
+    assert.equal(await page.locator("#caption-0").inputValue(), "Café\n😊 你好");
+    assert.equal(await page.locator("#caption-start-0").inputValue(), "12.75");
+    await page.locator("#caption-end-0").fill("12");
+    await page.locator("#caption-end-0").press("Tab");
+    assert(await page.locator("#caption-download").isDisabled());
+    assert.match(await page.locator("#caption-edit-status").textContent(), /End must be after start/);
+    await page.locator("#caption-editor").screenshot({ path: fileURLToPath(new URL(`caption-invalid-${width}.png`, artifacts)) });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => CURRENT_HOOKS.length === 1 && !jobsLoading);
+    assert.equal(await page.locator("#caption-end-0").inputValue(), "12");
+    assert(await page.locator("#caption-download").isDisabled());
+    assert.equal(await page.locator("#caption-end-0").getAttribute("aria-invalid"), "true");
+    await page.locator("#caption-end-0").fill("");
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForFunction(() => CURRENT_HOOKS.length === 1 && !jobsLoading);
+    assert.equal(await page.locator("#caption-end-0").inputValue(), "");
+    assert(await page.locator("#caption-download").isDisabled());
+    await page.locator("#caption-end-0").fill("41");
+    await page.locator("#caption-end-0").press("Tab");
+    assert(await page.locator("#caption-download").isDisabled());
+    await page.locator("#caption-reset").click();
     await page.locator("#caption-0").fill("");
     await page.locator("#caption-1").fill("Another edit");
     assert.match(await page.locator("#caption-edit-status").textContent(), /Enter caption text/);
     assert(await page.locator("#draft-render-btn").isDisabled());
     await page.locator("#top-render-btn").click();
     assert.equal(starts, 1);
-    assert.match(await page.locator("#studio-alert").textContent(), /Correct empty/);
+    assert.match(await page.locator("#studio-alert").textContent(), /Correct caption text or timing/);
     await page.locator("#caption-reset").click();
     assert.equal(await page.locator("#caption-0").inputValue(), cues[0].text);
     assert(await page.locator("#studio-alert").isHidden());

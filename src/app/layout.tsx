@@ -3,11 +3,10 @@ import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL, REPO_URL } from "@/lib/constants";
 import "./globals.css";
-import "./cut-club.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Hooky — Long story. Short form.",
+  title: "Hooky | Captioned shorts and custom covers",
   description:
     "Turn long videos into captioned shorts with Hooky. Find moments by topic, correct captions and save named projects in a free, open-source local Studio. Gemini powers AI selection.",
   keywords: [
@@ -35,7 +34,7 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Hooky",
-    title: "Hooky — Long story. Short form.",
+    title: "Hooky | Captioned shorts and custom covers",
     description:
       "Find moments by topic, correct captions and save named projects. Hooky is an open-source video clipper with local rendering and Gemini-powered AI selection.",
     images: [
@@ -43,13 +42,13 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Hooky. Long story. Short. Turn long videos into captioned clips.",
+        alt: "Hooky. Turn long videos into captioned clips.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hooky — Long story. Short form.",
+    title: "Hooky | Captioned shorts and custom covers",
     description:
       "Find moments by topic, correct captions and save named projects. Hooky is an open-source video clipper with local rendering and Gemini-powered AI selection.",
     images: ["/og-image.png"],

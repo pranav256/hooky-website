@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Code2, Menu, X } from "lucide-react";
-import { REPO_URL } from "@/lib/constants";
+import { ANDROID_REPO, REPO_URL } from "@/lib/constants";
 import brand from "../../public/brand.json";
 export function HookyLogo() {
   return (
@@ -23,7 +23,7 @@ function Brand() {
   );
 }
 
-export function SiteHeader({ docs = false }: { docs?: boolean }) {
+export function SiteHeader({ docs = false, view }: { docs?: boolean; view?: string }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   useEffect(() => {
@@ -39,9 +39,14 @@ export function SiteHeader({ docs = false }: { docs?: boolean }) {
     return () => document.removeEventListener("keydown", escape);
   }, [open]);
   return (
-    <header className="site-header">
+    <header className={`site-header ${view && view !== "gallery" ? "editing" : ""}`}>
       <div className="header-inner">
-        <Brand />
+        {docs ? <Brand /> : <a href="#gallery" className="brand" aria-label="Hooky home" onClick={close}><HookyLogo /></a>}
+        {view && <nav className="story-tabs" aria-label="Hooky demos">
+          {[["gallery", "Gallery"], ["studio", "Studio"], ["phone", "Android"]].map(([id, label]) => (
+            <a href={`#${id}`} key={id} onClick={close} aria-current={view === id ? "page" : undefined}>{label}</a>
+          ))}
+        </nav>}
         <nav
           id="site-navigation"
           className={`site-navigation ${open ? "is-open" : ""}`}
@@ -54,7 +59,7 @@ export function SiteHeader({ docs = false }: { docs?: boolean }) {
             Features
           </Link>
           <Link href="/#cockpit" onClick={close}>
-            The studio
+            Captions
           </Link>
           <Link href="/#compare" onClick={close}>
             Why Hooky
@@ -105,13 +110,18 @@ export function SiteFooter() {
       <div className="footer-top">
         <div>
           <Brand />
-          <p>Great moments deserve a second life.</p>
+          <p>Open-source tools for making short videos.</p>
         </div>
         <nav aria-label="Footer navigation">
           <Link href="/">Home</Link>
+          <Link href="/#workflow">How it works</Link>
+          <Link href="/#capabilities">Features</Link>
+          <Link href="/#cockpit">Captions</Link>
+          <Link href="/#compare">Cost and privacy</Link>
           <a href={REPO_URL} target="_blank" rel="noreferrer">
-            GitHub <Code2 size={14} />
+            Engine source <Code2 size={14} />
           </a>
+          <a href={ANDROID_REPO} target="_blank" rel="noreferrer">Android source <Code2 size={14} /></a>
           <Link href="/docs">Documentation</Link>
           <a href={`${REPO_URL}/issues`} target="_blank" rel="noreferrer">
             Issues <ArrowUpRight size={14} />
@@ -121,7 +131,7 @@ export function SiteFooter() {
             target="_blank"
             rel="noreferrer"
           >
-            MIT license
+            Engine license
           </a>
         </nav>
       </div>
@@ -137,7 +147,6 @@ export function SiteFooter() {
           </a>{" "}
           (<a href="https://github.com/pranav256" target="_blank" rel="noreferrer">@pranav256</a>) &amp; the open-source community.
         </span>
-        <span>YOUR FOOTAGE. YOUR MACHINE. YOUR RULES.</span>
         <a href="#top" className="back-top">
           Back to top ↑
         </a>

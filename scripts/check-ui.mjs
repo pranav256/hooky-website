@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const website = process.env.WEBSITE_URL || "http://127.0.0.1:3000";
@@ -44,6 +44,77 @@ const noOverflow = async (label) =>
     ),
     `${label}: horizontal overflow`,
   );
+const checkCovers = async (width) => {
+  const cards = page.locator(".story-print");
+  await page.waitForFunction(() => document.querySelectorAll(".covers canvas").length === 3);
+  if ([390, 1440].includes(width)) {
+    mkdirSync(".design-review", { recursive: true });
+    await page.locator(".opening").screenshot({ path: `.design-review/immersive-home-${width}.png` });
+  }
+  assert.equal(await cards.count(), 3);
+  assert.equal(await page.locator(".stories video").count(), 0);
+  const scrubber = await page.getByRole("slider", { name: "Clip position" }).boundingBox();
+  assert(scrubber && scrubber.height >= 44, "Clip seeking needs a 44px touch target");
+  await cards.first().click();
+  const title = page.locator("#cover-title");
+  const original = await title.inputValue();
+  await title.fill("Beyond the horizon");
+  await click('.looks button:has-text("Script")');
+  await page.locator("#cover-crop").press("End");
+  assert.equal(await page.locator("#cover-crop").inputValue(), "100");
+  await noOverflow(`Cover Studio ${width}`);
+  if ([390, 1440].includes(width)) await page.locator(".work").screenshot({ path: `.design-review/immersive-studio-demo-${width}.png` });
+  if (width === 390) {
+    for (let i = 0; i < 3; i++) {
+      await page.locator(".choice").nth(i).click();
+      await click(".watch");
+      await page.waitForFunction(() => {
+        const v = document.querySelector(".stories video");
+        return v && !v.paused && v.currentTime > 0 && v.videoHeight > v.videoWidth;
+      });
+      assert.equal(await page.locator(".stories video").getAttribute("src"), `/stories/clip-${i + 1}.mp4`);
+      await page.getByRole("button", { name: "Pause clip", exact: true }).click();
+      assert(await page.locator(".stories video").evaluate(video => video.paused));
+      await page.getByRole("slider", { name: "Clip position" }).press("End");
+      assert(await page.locator(".stories video").evaluate(video => Math.abs(video.currentTime - video.duration) < .1));
+      await click(".watch");
+      assert.equal(await page.locator(".stories video").count(), 0);
+    }
+    await page.locator(".choice").first().click();
+    const download = page.waitForEvent("download");
+    await click(".work .primary");
+    const file = await download;
+    assert.equal(file.suggestedFilename(), "hooky-cover-01.png");
+    const bytes = readFileSync(await file.path());
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1920]);
+    assert.equal(bytes.toString("base64"), await page.locator(".mat canvas").evaluate(canvas => canvas.toDataURL().split(",")[1]));
+  }
+  await click('.story-tabs a[href="#phone"]');
+  await click(".phonebar .edit");
+  assert.equal(await title.inputValue(), "Beyond the horizon");
+  assert.match(await page.locator('.looks button[aria-pressed="true"]').innerText(), /Script/);
+  await page.locator("#cover-crop").press("Home");
+  await page.keyboard.press("Escape");
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  await noOverflow(`Android demo ${width}`);
+  if ([390, 1440].includes(width)) await page.locator(".phone").screenshot({ path: `.design-review/immersive-android-demo-${width}.png` });
+  await page.locator(".handset .art").evaluate(surface => {
+    for (const [type, clientY] of [["touchstart", 250], ["touchend", 100]]) {
+      const touch = new Touch({ identifier: 1, target: surface, clientX: 80, clientY });
+      surface.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === "touchstart" ? [touch] : [], changedTouches: [touch] }));
+    }
+  });
+  await page.locator(".floating .count", { hasText: "02 / 03" }).waitFor();
+  await click('button[aria-label="Previous clip"]');
+  await click('.story-tabs a[href="#studio"]');
+  await page.locator(".work").waitFor();
+  assert.equal(await page.locator("#cover-crop").inputValue(), "0");
+  await click('.properties button:has-text("Reset cover")');
+  assert.equal(await title.inputValue(), original);
+  await click('.story-tabs a[href="#gallery"]');
+  await cards.first().waitFor();
+};
 const checkResponsivePage = async () => {
   const viewport = page.viewportSize();
   for (const width of [320, 390, 800, 1101, 1440]) {
@@ -102,8 +173,7 @@ const baseFixture = async (route) => {
 await page.route(`${studio}/api/**`, baseFixture);
 try {
   for (const asset of [
-    "videos/hooky-interview-source.mp4",
-    "videos/hooky-interview-export.mp4",
+    ...[1, 2, 3].flatMap(i => [`stories/clip-${i}.mp4`, `stories/frame-${i}.jpg`]),
     "images/engine_studio.webp",
     "images/engine_settings.webp",
     "images/engine_radar.webp",
@@ -124,24 +194,7 @@ try {
     await page.setViewportSize({ width, height: 950 });
     const response = await page.goto(website, { waitUntil: "networkidle" });
     assert.equal(response.status(), 200);
-    assert(
-      await page.locator(".hero-preview video").count() === 2,
-      "Hero should show source and export videos",
-    );
-    assert(await page.locator(".hero-preview video").evaluateAll((videos) =>
-      videos.every((video) => !video.autoplay && video.preload === "none" && video.poster)),
-      "Hero samples should show posters without background playback");
-    if (width === 390) {
-      const sample = page.locator(".preview-video-export video");
-      await sample.evaluate(async (video) => { await video.play(); video.pause(); });
-      const compare = page.locator(".preview-source-ticket summary");
-      await compare.click();
-      await page.locator(".preview-source-ticket video").evaluate((video) => video.play());
-      await compare.click();
-      await page.waitForFunction(() => document.querySelector(".preview-source-ticket video").paused);
-      assert(await page.locator(".hero-preview video").evaluateAll((videos) => videos.every((video) => video.videoWidth > 0 && video.videoHeight > 0)),
-        "Both samples should decode after a playback request");
-    }
+    await checkCovers(width);
     await noOverflow(`Website ${width}`);
     const insets = await page.locator("#capabilities .feature-row").evaluateAll((rows) =>
       rows.map((row) => {
@@ -365,21 +418,13 @@ try {
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0, "Reduced motion should skip the intro");
   for (const width of [320, 390, 800, 951, 1101, 1440]) {
     await page.setViewportSize({ width, height: 950 });
-    const collisions = await page.evaluate(() => {
-      const ticket = document.querySelector(".cut-club-ticket").getBoundingClientRect();
-      return [".preview-video-export", ".hero-copy h1 span:last-child", ".trim-strip", ".hero-preview figcaption"].filter((selector) => {
-        const box = document.querySelector(selector).getBoundingClientRect();
-        return box.left < ticket.right && box.right > ticket.left && box.top < ticket.bottom && box.bottom > ticket.top;
-      });
-    });
-    assert.deepEqual(collisions, [], `Hero ticket covers content at ${width}px`);
+    const cards = await page.locator(".story-print").evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+    assert.equal(cards.length, 3);
+    assert(cards[0].right <= cards[1].left);
+    assert(cards[1].right <= cards[2].left);
+    await noOverflow(`Gallery ${width}`);
   }
-  assert(
-    await page.locator(".hero-preview video").evaluateAll((videos) =>
-      videos.every((video) => video.controls && !video.autoplay),
-    ),
-    "Hero videos should remain user-controlled when reduced motion is enabled",
-  );
+  assert.equal(await page.locator(".stories video").count(), 0, "Playback waits for a request with reduced motion");
   await page.locator("#demo-topic").fill("perspective");
   await page.locator("#demo-topic").press("Enter");
   assert.equal(
@@ -396,14 +441,12 @@ try {
   assert.equal(await page.locator(".caption-modes button[aria-pressed=true]").textContent(), "Export");
   assert((await page.locator(".export-caption").textContent()).includes("CORRECTED"));
   assert(
-    !(await page.locator(".hero-preview").textContent()).includes(
+    !(await page.locator(".stories").textContent()).includes(
       "Speaker tracking",
     ),
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  assert(await page.locator(".hero-preview video").evaluateAll((videos) =>
-    videos.every((video) => !video.autoplay && video.preload === "none" && video.poster)),
-    "Sample playback must wait for the user's request in every motion preference");
+  assert.equal(await page.locator(".stories video").count(), 0, "Motion preference changes must not start video");
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
     "Passed: responsive website, docs, all five studio views, interactive tour, commands, navigation, media assets, and reduced-motion playback.",

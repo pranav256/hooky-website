@@ -1,13 +1,11 @@
-The Studio tour uses illustrative sample content. The people pictured do not endorse Hooky.
+The website uses illustrative sample content. The people pictured do not endorse Hooky.
 
-The documentation's Studio, settings and channel radar screenshots come from an isolated local app with sample data. Their header logos were updated for the website. The screenshots use WebP with fixed intrinsic dimensions to reduce transfer size and avoid layout shifts.
+The playable clips and stills come from the local licensed copy of “A Man Talking to an Interviewer at a Venue” by Henri Mathieu-Saint-Laurent, [Pexels video 8244306](https://www.pexels.com/video/a-man-talking-to-an-interviewer-at-a-venue-8244306/), under the [Pexels License](https://www.pexels.com/license/).
 
-Photography is downloaded from Unsplash under the [Unsplash License](https://unsplash.com/license):
+The source is silent. Headlines and captions were written for this demonstration and are not a transcript. The three samples use seconds 0–3.2, 3.25–6.45 and 6.5–9.7. They were selected by hand, cropped to portrait and captioned with Hooky's subtitle generator and FFmpeg. The site serves 540 × 960 H.264 copies and stills from the same interview. No AI transcription or automatic selection is claimed for these samples.
 
-- Portrait: https://images.unsplash.com/photo-1472099645785-5658abf4ff4e
+Documentation screenshots use an isolated Studio with sample data. The social image uses the same licensed interview stills.
 
-The playable hero source is “A Man Talking to an Interviewer at a Venue” by Henri Mathieu-Saint-Laurent, from [Pexels](https://www.pexels.com/video/a-man-talking-to-an-interviewer-at-a-venue-8244306/) under the [Pexels License](https://www.pexels.com/license/). The accompanying vertical sample is rendered with Hooky. Its caption is editorial demonstration text over silent footage, not a transcript.
+Hooky's slanted H, custom lettering and both palettes live in `brand.json`. The default appearance is dark. A saved appearance choice takes precedence. The Immersive composition follows the owner-selected Android mockup from December 29, 2026.
 
-Cut Club uses royal blue, lime, paper and system fonts. Hooky's slanted H, custom lettering and palettes live in `brand.json`. The posters, timeline strip and social card use frames from the licensed sample above.
-
-Lucide icons are ISC licensed. The studio's vendored bundle retains its upstream license notice.
+Lucide icons are ISC licensed. The Studio's vendored bundle retains its upstream license notice.

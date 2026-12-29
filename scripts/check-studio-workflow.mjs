@@ -712,7 +712,16 @@ try {
         await watch.evaluate((element) => element === document.activeElement),
       );
     }
+    await page.locator(".output-card").first().getByRole("button", { name: "Watch", exact: true }).click();
+    assert(await page.locator("#active-video-player-box").evaluate(dialog => dialog.open));
+    await page.locator("#review-next").click();
+    const adjacent = new URL(await page.locator("#video-source-elem").getAttribute("src"), studio);
+    assert.equal(adjacent.searchParams.get("job_id"), "previous-root");
+    await page.locator("#review-previous").click();
+    assert.equal(new URL(await page.locator("#video-source-elem").getAttribute("src"), studio).searchParams.get("job_id"), null);
+    await page.locator("#gallery-close-btn").click();
     await page.evaluate(() => playOutputVideo("folder\\clip name.mp4"));
+    await page.locator("#active-video-player-box").waitFor({ state: "visible" });
     const legacyUrl = new URL(
       await page.locator("#video-source-elem").getAttribute("src"),
       studio,

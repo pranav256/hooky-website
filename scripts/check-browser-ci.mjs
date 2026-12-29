@@ -12,6 +12,9 @@ import studioPaths from "./studio-assets.cjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const studioDir = studioPaths.resolveStudioDir(process.argv[2]);
 const engine = resolve(studioDir, "../../..");
+const unit = spawnSync(process.execPath, ["--test", resolve(engine, "tests/studio-captions.test.cjs"),
+  resolve(engine, "tests/studio-covers.test.cjs")], { stdio: "inherit", windowsHide: true });
+assert.equal(unit.status, 0, "Studio JavaScript unit tests must pass before browser checks");
 const iconRuntime = {};
 runInNewContext(readFileSync(resolve(studioDir, "lucide.min.js"), "utf8"), iconRuntime);
 const usedIcons = new Set(["index.html", "studio.js", "projects.js"].flatMap((file) =>

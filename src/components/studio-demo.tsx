@@ -60,7 +60,7 @@ type SampleProject = {
 };
 const starter: SampleProject = {
   id: 0,
-  name: "Creative Mind · first cut",
+  name: "Sample · first cut",
   selected: 0,
   style: "auto",
   frame: "auto",
@@ -255,8 +255,8 @@ export function StudioDemo() {
     setProjectMessage(`Opened “${project.name}”.`);
   };
   return (
-    <div className="studio-demo">
-      <div className="demo-titlebar" data-cut="studio">
+    <div className="studio-demo editing">
+      <div className="demo-titlebar">
         <div className="demo-brand">
           <HookyLogo /> <span>Studio</span>
         </div>
@@ -295,7 +295,7 @@ export function StudioDemo() {
             <>
               <div className="demo-heading">
                 <div>
-                  <span className="eyebrow">Creative Mind / Episode 024</span>
+                  <span className="eyebrow">Sample project / Captions</span>
                   <h3>Choose your cut.</h3>
                 </div>
                 <button
@@ -309,7 +309,7 @@ export function StudioDemo() {
               </div>
               <div className="demo-source">
                 <Film size={15} />
-                <span>Sample YouTube interview</span>
+                <span>Illustrative script and timing</span>
                 <span>32:18</span>
               </div>
               <form
@@ -416,13 +416,11 @@ export function StudioDemo() {
                       phrase={previewPhrase}
                     >
                       {previewFrame === "fit" && (
-                        <img className="demo-ambient" src="/images/portrait.jpg" alt="" loading="lazy" />
+                        <img className="demo-ambient" src={`/stories/frame-${selected + 1}.jpg`} alt="" loading="lazy" />
                       )}
                       <img
-                        src="/images/portrait.jpg"
-                        alt="Illustrative interview portrait"
-                        width="1000"
-                        height="667"
+                        src={`/stories/frame-${selected + 1}.jpg`}
+                        alt="Sample frame for caption placement"
                         style={previewFrame === "center" ? { objectPosition: `${crop}% center` } : undefined}
                         loading="lazy"
                       />

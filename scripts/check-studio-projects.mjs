@@ -112,6 +112,20 @@ try {
     assert.equal(await peer.page.locator("#timing-start").inputValue(), "11.5");
     assert.equal(await peer.page.evaluate(() => activeFramingMode), "center");
     assert.equal(await peer.page.evaluate(() => activeSubtitleMode), "clean");
+    await peer.page.locator("#caption-0").evaluate(field => { field.setSelectionRange(10, 10); field.dispatchEvent(new Event("select")); });
+    await peer.page.locator("#caption-split-0").click();
+    await peer.page.locator("#caption-start-1").fill("12.5");
+    await peer.page.locator("#caption-start-1").press("Tab");
+    await save(peer.page, "#project-copy");
+    const trackId = await peer.page.evaluate(() => currentProject.id);
+    await peer.page.reload({ waitUntil: "networkidle" });
+    await peer.page.waitForFunction(() => !projectLoading && CURRENT_HOOKS.length === 2);
+    assert.equal(await peer.page.locator("#caption-0").inputValue(), "Corrected");
+    assert.equal(await peer.page.locator("#caption-1").inputValue(), "founder name.");
+    assert.equal(await peer.page.locator("#caption-start-1").inputValue(), "12.5");
+    assert.equal(await peer.page.evaluate(() => currentProject.id), trackId);
+    assert.equal(starts, before + 1, "Reopening caption tools must not request another analysis");
+    await open(peer.page, firstId);
 
     await page.locator("#caption-0").fill("Newer saved correction.");
     await save(page);
