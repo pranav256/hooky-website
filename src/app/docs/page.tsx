@@ -205,14 +205,30 @@ export default function DocsPage() {
                 Make your <span className="serif-word">first cut.</span>
               </h1>
               <p className="docs-lede">
-                Hooky turns long videos into vertical clips. Use the local web
-                studio or command line to find moments with Gemini, add
-                word-level captions with Whisper, and render with FFmpeg. Video
-                processing stays on your machine; transcript text is sent to
-                Gemini for AI selection.
+                To cut your own video, install the Android app or run Studio on
+                your computer. On desktop, Whisper transcribes speech locally
+                and FFmpeg renders your clip. AI selection sends transcript text
+                to Gemini using your key.
               </p>
             </div>
 
+            <div className="doc-callout tip" id="covers">
+              <strong>Try a cover in your browser</strong>
+              <p>
+                Choose a sample in the <Link href="/#gallery">gallery</Link>. Change the headline,
+                select Bold, Script or Print and drag Framing to move the picture.
+                Save cover downloads a separate 1080 × 1920 PNG. Play clip shows the original captioned MP4.
+              </p>
+              <p>
+                In the <Link href="/#phone">Android demo</Link>, swipe up on a cover or use Next clip,
+                then choose Edit cover. The two demos share edits until you reload.
+              </p>
+              <p>
+                In the updated desktop Studio, open Your clips and choose Edit cover on a finished video.
+                Pick a frame, change the headline or crop, then download the cover. The original video stays intact.
+                Check the release notes for tools available in the published APK.
+              </p>
+            </div>
             <div className="doc-callout tip" id="android">
               <strong>Android 6.0 or newer</strong>
               <p>
@@ -374,21 +390,20 @@ export default function DocsPage() {
               </div>
             </div>
 
-            <h2>Why local-first processing matters</h2>
+            <h2>Where your footage goes</h2>
             <div className="docs-grid-two">
               <div className="docs-card">
-                <h3>Data privacy and security</h3>
+                <h3>Desktop processing</h3>
                 <p>
-                  Cloud clipping SaaS platforms require uploading gigabytes of
-                  your raw video footage to third-party cloud buckets. Hooky
-                  keeps 100% of your video files on your local drive. Only the
-                  text transcript is sent to Google Gemini for hook selection.
+                  Studio keeps your video on your computer and sends transcript
+                  text to Gemini for AI selection. Downloading a link contacts the
+                  source site. If you publish a clip, the platform receives it.
                 </p>
               </div>
               <div className="docs-card">
-                <h3>Zero minute caps and zero fees</h3>
+                <h3>Software and API costs</h3>
                 <p>
-                  Hooky is free software under the MIT license, with no software
+                  The desktop engine is free software under the MIT license, with no software
                   minute caps or watermarks. Processing speed depends on your
                   hardware. AI selection uses your Gemini API key, so
                   Google&apos;s API pricing and quotas apply.
@@ -400,7 +415,7 @@ export default function DocsPage() {
           <section id="web-studio" className="docs-section">
             <div className="docs-header">
               <span className="docs-tag">USER INTERFACE</span>
-              <h2 className="docs-section-title">Web Studio Manual</h2>
+              <h2 className="docs-section-title">Desktop Studio</h2>
               <p className="docs-lede">
                 Use the local Studio to find moments by topic, adjust timing,
                 correct captions, choose framing and save named projects. You
@@ -422,13 +437,13 @@ export default function DocsPage() {
             <div className="docs-image-card">
               <img
                 src="/images/engine_studio.webp"
-                alt="Current Hooky Studio with project saves and topic-guided selection using sample data"
+                alt="Hooky Studio with a portrait canvas, clip timing and illustrative captions"
                 width={1440}
                 height={1000}
                 loading="lazy"
               />
               <div className="docs-image-meta">
-                <span>Current local Studio with illustrative sample data</span>
+                <span>Desktop Studio with sample data</span>
                 <span style={{ color: "var(--accent)" }}>
                   http://127.0.0.1:8000
                 </span>
@@ -549,7 +564,7 @@ export default function DocsPage() {
               </p>
             </div>
             <ol className="docs-feature-list">
-              <li>Paste a YouTube source URL into Studio.</li>
+              <li>Open a local file or paste a YouTube URL in Studio.</li>
               <li>
                 Enter an optional <strong>Clip topic</strong>, then choose{" "}
                 <strong>Detect hooks</strong>. Leave it empty for general moment
@@ -561,10 +576,8 @@ export default function DocsPage() {
               </li>
             </ol>
             <p>
-              Topic detection considers transcript chunks and can return up to
-              four non-overlapping suggestions between 8 and 90 seconds.
-              Suggestions are starting points; their scores do not predict
-              views.
+              The number of suggestions depends on the transcript and your topic.
+              The scores help you review the results. They don’t predict views.
             </p>
             <div className="doc-callout">
               <strong>No matches or unavailable AI</strong>
@@ -607,6 +620,12 @@ export default function DocsPage() {
               <li>
                 Inspect the cut and export. Hooky applies your corrected caption
                 text to the MP4 while preserving source timing.
+              </li>
+              <li>
+                Use <strong>Save SRT</strong> in Studio or the Android caption
+                editor to keep a separate subtitle file. Captions are trimmed
+                to your cut and timed from zero. Gaps, Unicode and multiple
+                lines are preserved. Styling stays in the MP4.
               </li>
             </ol>
             <p>
@@ -746,7 +765,7 @@ export default function DocsPage() {
                 </thead>
                 <tbody>
                   <ConfigRow name="GEMINI_API_KEY">
-                    Google Gemini API key (free from Google AI Studio).
+                    Google Gemini API key from Google AI Studio. Pricing and quotas depend on your project.
                   </ConfigRow>
                   <ConfigRow name="GEMINI_MODEL" value="gemini-3.8-flash">
                     Primary Gemini model for transcript reasoning and viral

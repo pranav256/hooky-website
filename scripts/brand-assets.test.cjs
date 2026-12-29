@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 const { test } = require("node:test");
 const root = resolve(__dirname, "../public");
 
-test("appearance follows the system, preserves explicit choice and survives unavailable storage", () => {
+test("appearance starts dark, preserves explicit choice and follows system when selected", () => {
   for (const blocked of [false, true]) {
     const listeners = {}, media = { matches: true, addEventListener: (event, handler) => { listeners.media = handler; } };
     const control = { value: "system", matches: () => true };
@@ -26,6 +26,10 @@ test("appearance follows the system, preserves explicit choice and survives unav
     listeners.storage({ key: "hooky-appearance", newValue: "system" });
     assert.equal(document.documentElement.dataset.theme, "light");
     media.matches = true;
+    listeners.media();
+    assert.equal(document.documentElement.dataset.theme, "dark");
+    listeners.storage({ key: "hooky-appearance", newValue: null });
+    media.matches = false;
     listeners.media();
     assert.equal(document.documentElement.dataset.theme, "dark");
     if (!blocked) assert.equal(stored["hooky-appearance"], "light");

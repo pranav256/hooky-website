@@ -35,7 +35,7 @@ Open **http://localhost:3000**. Set `NEXT_PUBLIC_SITE_URL` to your deployment's 
 | `src/app/page.tsx` | Landing page and product introduction |
 | `src/app/docs/page.tsx` | Searchable setup and workflow documentation |
 | `src/components/` | Site chrome, hero preview, and sample Studio |
-| `public/brand.json` | Cut Club palettes, play mark and custom Hooky lettering |
+| `public/brand.json` | Cover Stories palettes, play mark and custom Hooky lettering |
 | `scripts/brand-assets.cjs` | Generates web appearance and optional sibling Android assets |
 | `scripts/studio-assets.cjs` | Copies shared assets and compiles Studio styles |
 

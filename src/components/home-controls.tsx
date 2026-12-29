@@ -4,37 +4,6 @@ import { useEffect, useState } from "react";
 import { Check, ChevronDown, Copy, Terminal } from "lucide-react";
 import { INSTALL_COMMANDS } from "@/lib/constants";
 
-export function HomeMotion() {
-  useEffect(() => {
-    const panel = document.querySelector<HTMLDetailsElement>(".preview-source-ticket");
-    if (!panel) return;
-    const pauseHiddenVideo = () => {
-      if (!panel.open) panel.querySelector("video")?.pause();
-    };
-    panel.addEventListener("toggle", pauseHiddenVideo);
-    return () => panel.removeEventListener("toggle", pauseHiddenVideo);
-  }, []);
-
-  useEffect(() => {
-    if (!("IntersectionObserver" in window)) return;
-    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, intersectionRatio } of entries) {
-        if (intersectionRatio < 0.18) continue;
-        observer.unobserve(target);
-        if (motion.matches && !target.matches(":focus-within")) {
-          target.setAttribute("data-played", "");
-        }
-      }
-    }, { threshold: 0.18 });
-
-    const targets = document.querySelectorAll(".website [data-cut], .website main h2, .website .site-footer .brand");
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
-  }, []);
-  return null;
-}
-
 export function InstallTerminal() {
   const [os, setOs] = useState<"unix" | "windows">("unix");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
@@ -53,7 +22,7 @@ export function InstallTerminal() {
   };
 
   return (
-    <div className="install-terminal" data-cut="install">
+    <div className="install-terminal">
       <div className="terminal-bar">
         <span><Terminal size={16} /> Clone &amp; check dependencies</span>
         <span>01 / 03</span>
@@ -120,8 +89,8 @@ const faqs = [
     a: "The source URL, topic, suggested moments, selected moment, timing, caption corrections, framing and subtitle choices. Projects survive Studio restarts and history cleanup. They do not back up media or sync to the cloud; the source must remain available to export.",
   },
   {
-    q: "Is the studio on this page a real editor?",
-    a: "It’s an interactive sample tour. Sample saves last only for this page visit. Install Hooky to open the real Studio at 127.0.0.1:8000 and work with your own videos.",
+    q: "What can I save from this page?",
+    a: "Save cover downloads a portrait PNG from a sample frame. The video stays unchanged. Sample projects and edits last until you reload. Install Hooky to work with your own footage and export MP4 clips.",
   },
 ];
 

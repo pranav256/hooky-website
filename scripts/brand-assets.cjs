@@ -7,16 +7,16 @@ const roles = { paper: "bg", card: "panel", warm: "raised", ink: "text", muted: 
 const declarations = (palette) => Object.entries(roles).map(([key, name]) => `  --hooky-${name}: ${palette[key]};`).join("\n");
 const css = `/* Generated from brand.json by scripts/brand-assets.cjs. */
 :root {
-  color-scheme: light;
-${declarations(brand.light)}
+  color-scheme: dark;
+${declarations(brand.dark)}
   --hooky-deep: var(--hooky-bg);
   --hooky-secondary: var(--hooky-muted);
   --hooky-violet: var(--hooky-muted);
-  --hooky-radius: .125rem;
+  --hooky-radius: 1rem;
   --hooky-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --hooky-display: "Arial Black", "Arial", sans-serif;
   --hooky-mono: ui-monospace, Consolas, monospace;
-  --hooky-shadow: 3px 4px 0 color-mix(in srgb, var(--hooky-text) 20%, transparent);
+  --hooky-shadow: 0 14px 44px rgb(15 6 12 / 12%);
   --bg-deep: var(--hooky-deep); --bg-page: var(--hooky-bg);
   --card: var(--hooky-panel); --raised: var(--hooky-raised); --raised-hover: var(--hooky-raised);
   --hairline: var(--hooky-line); --hairline-hover: var(--hooky-text);
@@ -24,13 +24,8 @@ ${declarations(brand.light)}
   --accent: var(--hooky-accent); --accent-dim: color-mix(in srgb, var(--hooky-accent) 8%, transparent);
   --danger: var(--hooky-danger); --font-sans: var(--hooky-sans); --font-mono: var(--hooky-mono);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { color-scheme: dark;
-${declarations(brand.dark)}
-  }
-}
-:root[data-theme="dark"] { color-scheme: dark;
-${declarations(brand.dark)}
+:root[data-theme="light"] { color-scheme: light;
+${declarations(brand.light)}
 }
 .appearance-control { display: inline-flex; align-items: center; gap: .5rem; font: .75rem var(--hooky-mono); color: var(--hooky-muted); }
 .appearance-control select { min-height: 44px; max-width: 7rem; padding: .5rem; border: 1px solid var(--hooky-line); border-radius: var(--hooky-radius); background: var(--hooky-panel); color: var(--hooky-text); cursor: pointer; }
@@ -42,7 +37,7 @@ for (const [file, content] of Object.entries({ "brand.css": css, "brand-mark.svg
   writeFileSync(resolve(root, "public", file), content);
 }
 if (process.argv.includes("--android")) {
-  const app = resolve(root, "../andorid-folder/app/src/main");
+  const app = resolve(root, "../hooky-android/app/src/main");
   if (!existsSync(app)) throw new Error("Android sibling not found");
   mkdirSync(resolve(app, "res/drawable"), { recursive: true });
   const fields = Object.keys(brand.light).map((name) => name[0].toUpperCase() + name.slice(1));
@@ -54,7 +49,7 @@ if (process.argv.includes("--android")) {
     <group android:translateX="47"><path android:fillColor="#FFFFFFFF" android:pathData="${brand.lettering}${brand.stop}"/></group>
 </vector>\n`);
   mkdirSync(resolve(app, "res/values"), { recursive: true });
-  writeFileSync(resolve(app, "res/values/brand.xml"), `<resources><color name="hooky_launcher_background">${brand.light.accent}</color></resources>\n`);
-  writeFileSync(resolve(app, "res/drawable/ic_hooky_launcher.xml"), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="40" android:viewportHeight="40"><path android:fillColor="${brand.light.accent}" android:pathData="M0 0H40V40H0Z"/><group android:translateX="4" android:translateY="4"><path android:fillColor="${brand.light.onAccent}" android:pathData="${brand.mark}"/></group></vector>\n`);
+  writeFileSync(resolve(app, "res/values/brand.xml"), `<resources><color name="hooky_launcher_background">${brand.dark.accent}</color></resources>\n`);
+  writeFileSync(resolve(app, "res/drawable/ic_hooky_launcher.xml"), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="40" android:viewportHeight="40"><path android:fillColor="${brand.dark.accent}" android:pathData="M0 0H40V40H0Z"/><group android:translateX="4" android:translateY="4"><path android:fillColor="${brand.dark.onAccent}" android:pathData="${brand.mark}"/></group></vector>\n`);
 }
 console.log(`Generated ${brand.name} palettes and play mark` + (process.argv.includes("--android") ? " for web and Android" : " for web"));

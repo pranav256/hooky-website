@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/constants";
 
-const title = "Hooky Docs — Setup and Studio guide";
+const title = "Hooky Docs | Setup and Studio guide";
 const description =
   "Install Hooky, configure your local Studio, find video moments, correct captions and export clips. Setup, CLI and troubleshooting reference.";
 

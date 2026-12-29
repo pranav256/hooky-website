@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       engine_revision:
-        description: 'Compatible Hooky-engine commit (full 40-character SHA)'
+        description: 'Compatible Hooky engine commit (full 40-character SHA)'
         required: true
         type: string
 
@@ -44,7 +44,7 @@ jobs:
           path: Hooky-website
       - uses: actions/checkout@v4
         with:
-          repository: pranav256/Hooky-engine
+          repository: pranav256/Hooky
           ref: ${{ env.ENGINE_REVISION }}
           path: Hooky-engine
       - uses: actions/setup-node@v4

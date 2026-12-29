@@ -41,8 +41,9 @@ try {
       if (path === "/api/channels") return route.fulfill({ json: { channels: [] } });
       if (path === "/api/jobs") return route.fulfill({ json: { jobs } });
       if (path === "/api/projects") return route.fulfill({ json: { projects: [] } });
+      if (path === "/api/captions/export") return route.fallback();
       if (path === `/api/sources/${"a".repeat(32)}/video`) return route.fulfill({
-        path: fileURLToPath(new URL("../public/videos/hooky-interview-source.mp4", import.meta.url)),
+        path: fileURLToPath(new URL("../public/stories/clip-1.mp4", import.meta.url)),
         contentType: "video/mp4",
       });
       if (path === "/api/sources") return new Promise(resolve => {
@@ -86,6 +87,23 @@ try {
     const first = page.locator("#caption-0");
     await first.fill("Corrected Maya explains the startup mistake.");
     assert.match(await page.locator("#caption-edit-status").textContent(), /saved in this browser/);
+    const downloadEvent = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save SRT", exact: true }).click();
+    const download = await downloadEvent;
+    assert.equal(download.suggestedFilename(), "hooky-captions.srt");
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    const subtitles = Buffer.concat(chunks).toString("utf8");
+    assert.equal(subtitles, "1\r\n00:00:00,000 --> 00:00:04,500\r\nCorrected Maya explains the startup mistake.\r\n\r\n" +
+      "2\r\n00:00:04,500 --> 00:00:11,500\r\nWe built too many features before talking to customers.\r\n\r\n" +
+      "3\r\n00:00:11,500 --> 00:00:20,500\r\nOne clear decision saves everyone time.\r\n\r\n");
+    assert.match(await page.locator("#caption-edit-status").textContent(), /download started/);
+    await page.locator("#caption-editor").screenshot({path: fileURLToPath(new URL(`caption-srt-${width}.png`, artifacts))});
+    await page.route("**/api/captions/export", route => route.fulfill({status: 400, json: {detail: "Caption source changed. Your edits are kept."}}));
+    await page.locator("#caption-download").click();
+    await page.waitForFunction(() => document.getElementById("caption-edit-status").textContent.includes("Caption source changed"));
+    assert.equal(await first.inputValue(), "Corrected Maya explains the startup mistake.");
+    await page.unroute("**/api/captions/export");
     await page.evaluate(() => loadJobs());
     assert.equal(await page.locator("#caption-0").inputValue(), "Corrected Maya explains the startup mistake.");
     await page.locator("#preview-tab-canvas").click();

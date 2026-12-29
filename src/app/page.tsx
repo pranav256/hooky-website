@@ -13,19 +13,19 @@ import {
   Subtitles,
   Terminal,
 } from "lucide-react";
-import { SiteFooter, SiteHeader } from "@/components/site-shell";
-import { HeroPreview } from "@/components/hero-preview";
-import { FaqAccordion, HomeMotion, InstallTerminal } from "@/components/home-controls";
+import { SiteFooter } from "@/components/site-shell";
+import { CoverStories } from "@/components/cover-stories";
+import { FaqAccordion, InstallTerminal } from "@/components/home-controls";
 import { StudioDemo } from "@/components/studio-demo";
 import { ANDROID_APK, ANDROID_RELEASE, ANDROID_VERSION, REPO_URL } from "@/lib/constants";
 import "./home.css";
-import "./motion.css";
+import "./stories.css";
 
 const features = [
   {
     icon: Search,
-    title: "Find the bit. Skip the waffle.",
-    body: "Let Hooky find the moments automatically, or add an optional topic. Review the suggestions before you export.",
+    title: "Find a moment by topic.",
+    body: "Ask for a subject or leave the topic blank. Review the suggested moments against the transcript before you export.",
     detail: "Topic-guided clipping",
     href: "/docs#topic-clipping",
   },
@@ -47,15 +47,15 @@ const features = [
 const steps = [
   {
     n: "01",
-    title: "Bring the long version.",
-    body: "Paste a YouTube URL in Studio. The CLI also accepts local video files.",
-    example: "An interview, a podcast, a deep dive",
+    title: "Choose your footage.",
+    body: "Open a local video or paste a YouTube link in the desktop Studio. Use footage you have permission to edit.",
+    example: "Local file or YouTube URL",
     icon: Film,
   },
   {
     n: "02",
     title: "Choose the part that matters.",
-    body: "Detect hooks with an optional topic. Read the transcript, choose a moment and adjust the cut.",
+    body: "Use your Gemini key for suggestions. Read the transcript and adjust where the clip starts and ends.",
     example: "04:12 → 04:46 / 34 seconds",
     icon: Search,
   },
@@ -73,71 +73,20 @@ export default function Home() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <SiteHeader />
-      <HomeMotion />
-      <main id="main-content">
-        <section className="hero-section">
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <p className="eyebrow">
-                Open-source video clipper
-              </p>
-              <h1>
-                <span>LONG</span>{" "}
-                <span>STORY.</span>{" "}
-                <span>SHORT.</span>
-              </h1>
-              <p className="hero-description">
-                Turn long videos into captioned shorts. Hooky finds the moments.
-                You make the final cut.
-              </p>
-              <div className="hero-buttons">
-                <a className="button button-accent" href="#install">
-                  Find the good stuff <ArrowUpRight size={18} />
-                </a>
-                <a className="button button-outline" href="#cockpit">
-                  Try the sample Studio <ArrowDown size={16} />
-                </a>
-              </div>
-              <p className="hero-footnote">
-                <Check size={15} /> Free software · No watermark
-                <a href={ANDROID_APK}>Download Android APK <ArrowDown size={14} /></a>
-              </p>
-            </div>
-            <div className="hero-screening" data-cut="screening">
-              <span className="cut-club-stamp">THIS BIT. RIGHT HERE.</span>
-              <HeroPreview />
-              <div className="cut-club-ticket">
-                <span>Keep the story.</span>
-                <strong>Lose <br />the waffle.</strong>
-                <span>Auto picks. Your call.</span>
-              </div>
-            </div>
-          </div>
-          <div className="hero-rail" data-cut="rail">
-            <span>More replay.</span><span>Less ramble.</span>
-            <span>No watermark.</span><span>All you.</span>
-          </div>
-        </section>
-
+      <CoverStories>
         <section id="capabilities" className="section features-section">
           <div className="section-heading">
             <div>
               <p className="eyebrow">Inside Hooky</p>
-              <h2>
-                A few seconds.
-                <br />
-                A whole lot to say.
-              </h2>
+              <h2>Make the <em>final cut.</em></h2>
             </div>
             <p>
-              AI helps you find a starting point. Studio gives you the controls
-              to finish it.
+              Hooky is an open-source video clipper. Install Studio to work with your own footage, or download the standalone Android app.
             </p>
           </div>
           <div className="feature-list">
             {features.map(({ icon: Icon, title, body, detail, href }) => (
-              <article className="feature-row" key={title} data-cut="feature">
+              <article className="feature-row" key={title}>
                 <div className="feature-label">
                   <Icon size={22} />
                   <span>{detail}</span>
@@ -161,7 +110,7 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">From source to short</p>
-              <h2>Big video.<br />Small commitment.</h2>
+              <h2>Your first <em>short.</em></h2>
             </div>
             <Link className="text-action" href="/docs#quickstart">
               Read the quickstart <ArrowUpRight size={16} />
@@ -169,7 +118,7 @@ export default function Home() {
           </div>
           <div className="workflow-grid">
             {steps.map(({ n, title, body, example, icon: Icon }) => (
-              <article className="workflow-step" key={n} data-cut="step">
+              <article className="workflow-step" key={n}>
                 <div className="step-top">
                   <span>{n}</span>
                   <Icon size={22} />
@@ -185,12 +134,11 @@ export default function Home() {
         <section id="cockpit" className="section studio-section">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">The local Studio</p>
-              <h2>THIS IS<br />THE BIT.</h2>
+              <p className="eyebrow">Studio / Interactive tour</p>
+              <h2>Try the <em>captions.</em></h2>
             </div>
             <p>
-              Pick a moment and edit its captions. Compare Studio and Export
-              previews, then save and reopen your sample project.
+              Try a sample script and compare caption styles. Changes stay in this tab until you reload. Install Studio to render a video.
             </p>
           </div>
           <StudioDemo />
@@ -213,10 +161,10 @@ export default function Home() {
         <section className="toolkit-section">
           <div className="section toolkit-inner">
             <div>
-              <p className="eyebrow">The rest of your toolkit</p>
-              <h2>More than a single cut.</h2>
+              <p className="eyebrow">Desktop tools</p>
+              <h2>Working in <em>batches?</em></h2>
             </div>
-            <div className="toolkit-grid" data-cut="tools">
+            <div className="toolkit-grid">
               <article>
                 <Radio size={22} />
                 <h3>Channel radar</h3>
@@ -229,8 +177,7 @@ export default function Home() {
                 <Terminal size={22} />
                 <h3>A scriptable CLI</h3>
                 <p>
-                  Process local files, run the parts pipeline, and schedule jobs
-                  from your terminal.
+                  Process a list of local files or split a longer video into numbered parts from your terminal.
                 </p>
               </article>
               <article>
@@ -247,15 +194,10 @@ export default function Home() {
 
         <section id="compare" className="section ownership-section">
           <div className="ownership-copy">
-            <p className="eyebrow">Own your workflow</p>
-            <h2>
-              Your machine.
-              <br />
-              Your creative toolkit.
-            </h2>
+            <p className="eyebrow">Cost and privacy</p>
+            <h2>What stays <em>local?</em></h2>
             <p>
-              Local transcription and rendering. Projects saved on disk. Source
-              code you can inspect and change.
+              Desktop Studio transcribes and renders on your machine. Projects stay on disk. Android can send selected images and audio segments to Gemini as well as captions.
             </p>
             <a
               href={REPO_URL}
@@ -266,7 +208,7 @@ export default function Home() {
               Explore the engine on GitHub <ArrowUpRight size={16} />
             </a>
           </div>
-          <div className="ownership-proof" data-cut="price">
+          <div className="ownership-proof">
             <span className="eyebrow">Software price</span>
             <div className="price-display">
               $0<span> / open source</span>
@@ -292,7 +234,7 @@ export default function Home() {
         <section id="install" className="section install-section">
           <div className="install-intro">
             <p className="eyebrow">Get started</p>
-            <h2>Make your first cut.</h2>
+            <h2>Get <em>Hooky.</em></h2>
             <a className="button button-accent" href={ANDROID_APK}>
               Download Android APK <ArrowDown size={16} />
             </a>
@@ -324,7 +266,7 @@ export default function Home() {
         <section className="section faq-section">
           <div className="faq-heading">
             <p className="eyebrow">Before you install</p>
-            <h2>A few useful answers.</h2>
+            <h2>Common <em>questions.</em></h2>
             <p>
               More questions?{" "}
               <a href={`${REPO_URL}/issues`} target="_blank" rel="noreferrer">
@@ -334,16 +276,16 @@ export default function Home() {
           </div>
           <FaqAccordion />
         </section>
-        <section className="closing-section" data-cut="closing">
+        <section className="closing-section">
           <div>
-            <p className="eyebrow">Your next short starts here</p>
-            <h2>Good bits.<br />Big energy.</h2>
+            <p className="eyebrow">For your own footage</p>
+            <h2>Ready to <em>edit?</em></h2>
           </div>
           <a className="button button-accent" href="#install">
             Get Hooky <ArrowUpRight size={18} />
           </a>
         </section>
-      </main>
+      </CoverStories>
       <SiteFooter />
     </div>
   );
