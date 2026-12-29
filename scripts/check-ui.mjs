@@ -397,7 +397,7 @@ try {
     await noOverflow(`Studio ${width}`);
     await click(".jobs-history summary");
     const batchRow = page.locator("#jobs-list li").filter({ hasText: "batch-fixture" });
-    assert((await batchRow.textContent()).includes("1 of 3 clips saved"));
+    assert((await batchRow.textContent()).includes("1 of 3 clips recorded"));
     assert.equal(await batchRow.getByRole("button", { name: "Resume unfinished clips" }).count(), 1);
     for (const tab of ["settings", "radar", "gallery", "doctor", "studio"]) {
       await click(`#tab-${tab}`);

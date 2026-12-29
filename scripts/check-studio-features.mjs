@@ -26,6 +26,16 @@ try {
     currentPage = page;
     page.on("pageerror", error => errors.push(error.message));
     let jobs = [], starts = 0, exportPayload;
+    let recoveryReply, recoveryError = "";
+    function savedIndices(job) {
+      const count = job.request?.clips?.length || job.result?.hooks?.length || 0;
+      const saved = new Set(job.status === "completed" ? Array.from({length: count}, (_, index) => index)
+        : Array.isArray(job.result?.clips) ? job.result.clips.filter(clip => clip.status === "completed").map(clip => clip.index)
+        : Array.from({length: job.output_files?.length || 0}, (_, index) => index));
+      for (const child of jobs.filter(child => child.request?.resume_of === job.id))
+        for (const index of savedIndices(child)) saved.add(child.request.resume_indices[index]);
+      return [...saved];
+    }
     let releaseUpload;
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
@@ -42,6 +52,10 @@ try {
       if (path === "/api/jobs") return route.fulfill({ json: { jobs } });
       if (path === "/api/projects") return route.fulfill({ json: { projects: [] } });
       if (path === "/api/captions/export") return route.fallback();
+      const recovery = path.match(/^\/api\/jobs\/([^/]+)\/recovery$/);
+      if (recovery) return route.fulfill(recoveryError ? {status: 409, json: {detail: recoveryError}} : {json: recoveryReply || {
+        completed_indices: savedIndices(jobs.find(job => job.id === recovery[1])), replace_indices: [], active: false,
+      }});
       if (path === `/api/sources/${"a".repeat(32)}/video`) return route.fulfill({
         path: fileURLToPath(new URL("../public/stories/clip-1.mp4", import.meta.url)),
         contentType: "video/mp4",
@@ -258,7 +272,7 @@ try {
       const history = page.locator(".jobs-history");
       if (!await history.evaluate(element => element.open)) await history.locator("summary").click();
       const row = page.locator("#jobs-list li").filter({ hasText: failed.id });
-      assert.match(await row.textContent(), legacy ? /1 of 3 clips saved/ : /2 of 3 clips saved/);
+      assert.match(await row.textContent(), legacy ? /1 of 3 clips recorded/ : /2 of 3 clips recorded/);
       await row.getByRole("button", { name: "Resume unfinished clips", exact: true }).click();
       await page.waitForFunction(() => Boolean(activeJobId));
       assert.deepEqual(exportPayload.clips.map(clip => clip.title), legacy ? ["Rank 2", "Rank 3"] : ["Rank 2"]);
@@ -276,7 +290,7 @@ try {
       await page.waitForFunction(() => !activeJobId);
       await page.evaluate(() => loadJobs());
       if (legacy) {
-        assert.match(await row.textContent(), /2 of 3 clips saved/);
+        assert.match(await row.textContent(), /2 of 3 clips recorded/);
         const recoveryRow = page.locator("#jobs-list li").filter({ hasText: recovery.id });
         await recoveryRow.getByRole("button", { name: "Resume unfinished clips", exact: true }).click();
         await page.waitForFunction(() => Boolean(activeJobId));
@@ -291,7 +305,7 @@ try {
       await page.reload({ waitUntil: "networkidle" });
       await page.waitForFunction(() => !jobsLoading);
       if (!await history.evaluate(element => element.open)) await history.locator("summary").click();
-      assert.match(await row.textContent(), /3 of 3 clips saved/);
+      assert.match(await row.textContent(), /3 of 3 clips recorded/);
       assert.equal(await row.getByRole("button", { name: "Resume unfinished clips", exact: true }).count(), 0);
       const beforeRetry = starts;
       await page.evaluate(job => retryJob(job), failed);
@@ -301,6 +315,47 @@ try {
         await history.screenshot({ path: new URL(`studio-resume-${width}.png`, artifacts).pathname.replace(/^\/([A-Za-z]:)/, "$1") });
       }
     }
+    const deleted = {id: "batch_deleted", type: "batch", status: "completed", logs: [],
+      request: {url: source, style: "clean", framing: "center", clips: [
+        {...hook, crop_x: 0.2, caption_edits: [{start: cues[0].start, end: cues[0].end, text: "Saved correction"}]},
+      ]}, output_files: ["deleted.mp4"]};
+    jobs.unshift(deleted);
+    const history = page.locator(".jobs-history");
+    await history.evaluate(element => { element.open = false; });
+    await page.evaluate(() => loadJobs());
+    await history.locator("summary").focus();
+    await history.locator("summary").press("Enter");
+    const deletedRow = page.locator("#jobs-list li").filter({hasText: deleted.id});
+    const checkSaved = deletedRow.getByRole("button", {name: "Check saved clips", exact: true});
+    await checkSaved.waitFor({state: "visible"});
+    await checkSaved.focus();
+    await page.evaluate(() => renderJobHistory());
+    assert(await page.evaluate(() => document.querySelector('[data-job-id="batch_deleted"] button') === document.activeElement));
+    const beforeCheck = starts;
+    recoveryError = "Output storage unavailable. Reconnect it before retrying.";
+    await checkSaved.press("Enter");
+    await page.waitForFunction(() => document.getElementById("jobs-status").textContent.includes("Output storage unavailable"));
+    assert.equal(starts, beforeCheck);
+    recoveryError = "";
+    recoveryReply = {completed_indices: [], replace_indices: [0], active: false};
+    page.once("dialog", dialog => dialog.dismiss());
+    await checkSaved.click();
+    await page.waitForFunction(() => document.getElementById("jobs-status").textContent === "No clips were regenerated.");
+    assert.equal(starts, beforeCheck);
+    page.once("dialog", dialog => dialog.accept());
+    await deletedRow.getByRole("button").click();
+    await page.waitForFunction(() => Boolean(activeJobId));
+    assert.deepEqual(exportPayload.resume_indices, [0]);
+    assert.equal(exportPayload.replace_missing, true);
+    assert.equal(exportPayload.clips[0].crop_x, 0.2);
+    assert.equal(exportPayload.clips[0].caption_edits[0].text, "Saved correction");
+    await page.locator("#job-cancel-btn").click();
+    await page.waitForFunction(() => !activeJobId);
+    recoveryReply = undefined;
+    await page.evaluate(() => showJob({id: "batch_progress", type: "batch", status: "failed", progress: 95,
+      result: {batch: {processed: 3, saved: 2, total: 3, current: 3, clip_progress: 100}}}));
+    assert.match(await page.locator("#stepper-status-text").textContent(), /3\/3 processed.*2 saved.*current clip 100%/);
+    assert.equal(await page.locator("#stepper-percent").textContent(), "95%");
     await page.locator("#local-video-file").setInputFiles({ name: "meeting.mp4", mimeType: "video/mp4", buffer: Buffer.from("upload fixture") });
     await page.waitForFunction(() => sourceUploading);
     assert(await page.locator("#analyze-btn").isDisabled());
