@@ -9,24 +9,6 @@ const context = await browser.newContext({
   permissions: ["clipboard-read", "clipboard-write"],
 });
 const page = await context.newPage();
-await page.addInitScript(() => {
-  window.coverEvents = [];
-  for (const type of ["beforeinput", "input", "change", "focusin", "hashchange"]) {
-    window.addEventListener(type, event => {
-      if (event.target?.id !== "cover-title" && !["focusin", "hashchange"].includes(type)) return;
-      const title = document.querySelector("#cover-title");
-      window.coverEvents.push({
-        type, at: performance.now(), hash: location.hash, data: event.data,
-        target: event.target?.id || event.target?.tagName,
-        active: document.activeElement?.id || document.activeElement?.tagName,
-        value: title?.value, renderedValue: title?.getAttribute("value"),
-        selection: title ? [title.selectionStart, title.selectionEnd] : null,
-        maxLength: title?.maxLength,
-      });
-      if (window.coverEvents.length > 60) window.coverEvents.shift();
-    }, true);
-  }
-});
 // Analytics is supplied by Vercel in deployment; fixture hosts stay offline.
 await page.route(`${website}/_vercel/insights/**`, (route) =>
   route.fulfill({ contentType: "application/javascript", body: "" }),
@@ -73,8 +55,28 @@ const checkCovers = async (width) => {
   assert.equal(await page.locator(".stories video").count(), 0);
   const scrubber = await page.getByRole("slider", { name: "Clip position" }).boundingBox();
   assert(scrubber && scrubber.height >= 44, "Clip seeking needs a 44px touch target");
+  if (width === 768) {
+    await cards.first().evaluate(link => link.addEventListener("click", () => {
+      const request = window.requestAnimationFrame;
+      const frames = [];
+      window.requestAnimationFrame = callback => { frames.push(callback); return -frames.length; };
+      window.resumeCoverFrames = () => {
+        window.requestAnimationFrame = request;
+        for (const frame of frames) frame(performance.now());
+        delete window.resumeCoverFrames;
+      };
+    }, { once: true }));
+  }
   await cards.first().click();
   const title = page.locator("#cover-title");
+  if (width === 768) {
+    await page.waitForFunction(() => !!document.querySelector("#cover-title"), null, { polling: 10 });
+    await title.evaluate(input => { input.focus(); input.select(); });
+    await page.evaluate(() => window.resumeCoverFrames());
+    assert(await title.evaluate(input => input === document.activeElement &&
+      input.selectionStart === 0 && input.selectionEnd === input.value.length),
+      "Delayed cover navigation must preserve headline focus and selection");
+  }
   const original = await title.inputValue();
   await title.fill("Beyond the horizon");
   await click('.looks button:has-text("Script")');
@@ -471,10 +473,6 @@ try {
   );
 } catch (error) {
   mkdirSync(".design-review", { recursive: true });
-  writeFileSync(
-    ".design-review/cover-input-events.json",
-    JSON.stringify({ viewport: page.viewportSize(), events: await page.evaluate(() => window.coverEvents || []) }, null, 2),
-  );
   await page.screenshot({
     path: ".design-review/check-ui-failure.png",
     fullPage: true,

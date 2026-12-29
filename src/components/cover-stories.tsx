@@ -62,6 +62,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
       setNotice("");
       setView(target || "gallery");
       if (target) requestAnimationFrame(() => {
+        if (document.activeElement?.closest(".story-wrap")) return;
         window.scrollTo(0, 0);
         heading.current?.focus({ preventScroll: true });
       });
