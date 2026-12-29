@@ -9,6 +9,24 @@ const context = await browser.newContext({
   permissions: ["clipboard-read", "clipboard-write"],
 });
 const page = await context.newPage();
+await page.addInitScript(() => {
+  window.coverEvents = [];
+  for (const type of ["beforeinput", "input", "change", "focusin", "hashchange"]) {
+    window.addEventListener(type, event => {
+      if (event.target?.id !== "cover-title" && !["focusin", "hashchange"].includes(type)) return;
+      const title = document.querySelector("#cover-title");
+      window.coverEvents.push({
+        type, at: performance.now(), hash: location.hash, data: event.data,
+        target: event.target?.id || event.target?.tagName,
+        active: document.activeElement?.id || document.activeElement?.tagName,
+        value: title?.value, renderedValue: title?.getAttribute("value"),
+        selection: title ? [title.selectionStart, title.selectionEnd] : null,
+        maxLength: title?.maxLength,
+      });
+      if (window.coverEvents.length > 60) window.coverEvents.shift();
+    }, true);
+  }
+});
 // Analytics is supplied by Vercel in deployment; fixture hosts stay offline.
 await page.route(`${website}/_vercel/insights/**`, (route) =>
   route.fulfill({ contentType: "application/javascript", body: "" }),
@@ -453,6 +471,10 @@ try {
   );
 } catch (error) {
   mkdirSync(".design-review", { recursive: true });
+  writeFileSync(
+    ".design-review/cover-input-events.json",
+    JSON.stringify({ viewport: page.viewportSize(), events: await page.evaluate(() => window.coverEvents || []) }, null, 2),
+  );
   await page.screenshot({
     path: ".design-review/check-ui-failure.png",
     fullPage: true,
