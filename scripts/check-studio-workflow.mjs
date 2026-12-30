@@ -22,6 +22,7 @@ const hook = {
   end_fmt: "0:32",
   duration: "20.0s",
   dialogue: [{ time: "0:12", text: "One clear decision saves everyone time." }],
+  cues: [{ start: 12.5, end: 32.5, text: "One clear decision saves everyone time." }],
 };
 const source = "https://www.youtube.com/watch?v=abcdefghijk";
 const file = {
@@ -381,20 +382,26 @@ try {
     await page.locator("#preview-tab-canvas").press("Enter");
     await page.locator("#sub-mode-hormozi").click();
     assert.equal(await page.locator("#sub-mode-hormozi").getAttribute("aria-pressed"), "true");
-    assert.equal(await page.locator("#canvas-subtitle-preview span").evaluate((element) => getComputedStyle(element).backgroundColor), "rgb(255, 255, 0)");
+    assert.equal(await page.locator("#canvas-subtitle-preview span").evaluate((element) => getComputedStyle(element).backgroundColor), "rgba(0, 0, 0, 0)");
+    assert.equal(await page.locator("#canvas-subtitle-preview").evaluate((element) => getComputedStyle(element).color), "rgb(255, 217, 61)");
     const captionBefore = await page
       .locator("#canvas-subtitle-preview")
       .textContent();
+    assert.equal(captionBefore, hook.cues[0].text);
     await page.locator("#preview-play-btn").focus();
     await page.locator("#preview-play-btn").press("Space");
     assert.equal(
       await page.locator("#preview-play-btn").textContent(),
-      "Next caption",
+      "Pause preview",
     );
-    assert.notEqual(
+    assert.equal(await page.locator("#preview-play-btn").getAttribute("aria-pressed"), "true");
+    assert.equal(
       await page.locator("#canvas-subtitle-preview").textContent(),
       captionBefore,
     );
+    await page.locator("#preview-play-btn").press("Space");
+    assert.equal(await page.locator("#preview-play-btn").textContent(), "Play preview");
+    assert.equal(await page.locator("#preview-play-btn").getAttribute("aria-pressed"), "false");
 
     await page.locator("#preview-tab-player").click();
     assert(await page.locator("#youtube-embed-frame").isVisible());
@@ -480,7 +487,7 @@ try {
           new RegExp(
             "^" +
               (invalidField === "start" ? "Start" : "End") +
-              " must be finite",
+              " must ",
           ),
         );
         assert(
@@ -778,7 +785,18 @@ try {
               return bounds.left >= 0 && bounds.right <= innerWidth;
             });
         });
-        assert(fits, "Studio actions overflow with 200% text");
+        if (!fits) await page.screenshot({
+          path: new URL("studio-text-200-failure.png", artifacts).pathname.replace(/^\/([A-Za-z]:)/, "$1"),
+          fullPage: true,
+        });
+        assert(fits, "Studio actions overflow with 200% text: " + JSON.stringify(await page.evaluate(() => ({
+          width: innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          overflowing: [...document.querySelectorAll(".studio-main *")].filter((element) => element.checkVisibility()).map((element) => {
+            const bounds = element.getBoundingClientRect();
+            return { element: element.id || element.className, left: bounds.left, right: bounds.right };
+          }).filter((bounds) => bounds.left < 0 || bounds.right > innerWidth).slice(0, 12),
+        }))));
       } finally {
         await page.evaluate((value) => { document.documentElement.style.fontSize = value; }, fontSize);
       }

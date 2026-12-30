@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { checkStudioEditor } from "./check-studio-editor.mjs";
 
 const studio = process.env.STUDIO_URL || "http://127.0.0.1:8000";
 const artifacts = new URL("../.design-review/", import.meta.url);
@@ -384,6 +385,7 @@ try {
     await context.close();
     console.log(`Passed topic/caption workflow and Make resume at ${width}px`);
   }
+  await checkStudioEditor(browser, studio, artifacts, errors);
   assert.deepEqual(errors, []);
 } catch (error) {
   if (currentPage && !currentPage.isClosed())
