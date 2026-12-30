@@ -8,7 +8,8 @@ const fields = new Map(), storage = new Map();
 const field = id => {
   if (!fields.has(id)) fields.set(id, { value: "", textContent: "", hidden: false, dataset: {},
     classList: { add() {}, remove() {}, toggle() {} },
-    style: { setProperty(key, value) { this[key] = value; } }, setAttribute() {} });
+    style: { setProperty(key, value) { this[key] = value; } }, setAttribute() {},
+    getBoundingClientRect: () => ({ height: 0 }) });
   return fields.get(id);
 };
 const context = vm.createContext({

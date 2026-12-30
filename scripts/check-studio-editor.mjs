@@ -271,6 +271,43 @@ export async function checkStudioEditor(browser, studio, artifacts, errors) {
         assert(inspector.x > screen.x + screen.width - 1, "wide editor keeps controls beside the portrait");
       }
       await page.locator(".club-video-wall").screenshot({ path: fileURLToPath(new URL(`studio-editor-${width}.png`, artifacts)) });
+      await input("caption-0", "A longer first line\nShort");
+      const fragments = await page.locator("#canvas-subtitle-preview").evaluate(node =>
+        Array.from(node.getClientRects(), rect => rect.width));
+      assert(fragments.length === 2 && fragments[0] > fragments[1],
+        "unequal caption lines keep separate background fragments");
+      const multiline = "W\n".repeat(59) + "W";
+      await input("effect-text-overlay", multiline);
+      await input("caption-0", multiline);
+      await page.locator("#subtitle-layout-panel > summary").click();
+      await input("layout-font-size", 100);
+      await input("layout-margin-y", 0.35);
+      const overflows = [];
+      for (const position of ["top", "middle", "bottom"]) {
+        await page.locator("#effect-text-position").selectOption(position);
+        await page.locator("#layout-position").selectOption(position);
+        for (const [selector, margin] of [["#canvas-text-overlay", 0.12], ["#canvas-subtitle-preview", 0.35]]) {
+          const bounds = await page.locator(selector).boundingBox();
+          const canvas = await page.locator("#preview-canvas-container").boundingBox();
+          if (bounds.y < canvas.y + canvas.height * margin - 1 ||
+            bounds.y + bounds.height > canvas.y + canvas.height * (1 - margin) + 1)
+            overflows.push({ selector, position, bounds, canvas });
+        }
+        await page.locator("#preview-canvas-container").screenshot({
+          path: fileURLToPath(new URL(`studio-editor-multiline-${position}-${width}.png`, artifacts)) });
+      }
+      assert.deepEqual(overflows, [], `${width}px multiline previews must fit their safe areas`);
+      assert.equal((await clip()).effects.text_overlay, multiline, "fitting keeps the saved overlay");
+      assert.equal((await clip()).subtitle_layout.font_size, 100, "fitting keeps the saved caption font size");
+      assert.equal((await clip()).caption_track.cues[0].text, multiline, "fitting keeps the saved caption text");
+      await input("effect-text-overlay", effects.text_overlay);
+      await input("caption-0", "Edited first phrase");
+      assert(await page.locator("#canvas-text-overlay").evaluate(node => Math.abs(parseFloat(node.style.fontSize) -
+        document.getElementById("preview-canvas-container").clientWidth / 18) < 0.001),
+      "short overlay restores its requested font size");
+      assert(await page.locator("#canvas-subtitle-preview").evaluate(node => Math.abs(parseFloat(node.style.fontSize) -
+        document.getElementById("preview-canvas-container").clientWidth * 100 / 1080) < 0.001),
+      "short caption restores its requested font size");
     } catch (error) {
       console.error("Editor failure state", JSON.stringify(await page.evaluate(() => ({
         mode: currentPreviewMode, time: previewSourceTime, sourceChanged: sourceChanged(), busy: studioBusy(),
