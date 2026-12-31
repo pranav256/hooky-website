@@ -1,4 +1,4 @@
-// Hooky's default 1080 × 1920 ASS settings, in RGB. Studio calls gold Titanium.
+// Pivocut's default 1080 × 1920 ASS settings, in RGB. Studio calls gold Titanium.
 const montserrat = { font: "Montserrat", bold: true, base: "#ffffff", edge: "#000000", margin: 520, shadow: 1 };
 export const presets = {
   gold: { ...montserrat, label: "Titanium / Gold", size: 62, highlight: "#e5c07b", outline: 5, limit: 4, upper: true },
@@ -40,7 +40,7 @@ export function captionTrack(phrases: { original: string; text: string }[], styl
     });
   }
 
-  // Match _group_lines and _split_rows in hooky/core/subtitles.py before applying casing.
+  // Match _group_lines and _split_rows in pivocut/core/subtitles.py before applying casing.
   const groups: Word[][] = [];
   for (const word of words) {
     const group = groups[groups.length - 1];

@@ -6,11 +6,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Hooky | Captioned shorts and custom covers",
+  title: "Pivocut | Captioned shorts and custom covers",
   description:
-    "Turn long videos into captioned shorts with Hooky. Find moments by topic, correct captions and save named projects in a free, open-source local Studio. Gemini powers AI selection.",
+    "Turn long videos into captioned shorts with Pivocut. Find moments by topic, correct captions and save named projects in a free, open-source local Studio. Gemini powers AI selection.",
   keywords: [
-    "Hooky",
+    "Pivocut",
     "AI video clipper",
     "open source opus clip alternative",
     "vertical video generator",
@@ -33,24 +33,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE_URL,
-    siteName: "Hooky",
-    title: "Hooky | Captioned shorts and custom covers",
+    siteName: "Pivocut",
+    title: "Pivocut | Captioned shorts and custom covers",
     description:
-      "Find moments by topic, correct captions and save named projects. Hooky is an open-source video clipper with local rendering and Gemini-powered AI selection.",
+      "Find moments by topic, correct captions and save named projects. Pivocut is an open-source video clipper with local rendering and Gemini-powered AI selection.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Hooky. Turn long videos into captioned clips.",
+        alt: "Pivocut. Turn long videos into captioned clips.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hooky | Captioned shorts and custom covers",
+    title: "Pivocut | Captioned shorts and custom covers",
     description:
-      "Find moments by topic, correct captions and save named projects. Hooky is an open-source video clipper with local rendering and Gemini-powered AI selection.",
+      "Find moments by topic, correct captions and save named projects. Pivocut is an open-source video clipper with local rendering and Gemini-powered AI selection.",
     images: ["/og-image.png"],
   },
   icons: {
@@ -75,7 +75,7 @@ export default function RootLayout({
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "SoftwareApplication",
-              name: "Hooky",
+              name: "Pivocut",
               applicationCategory: "MultimediaApplication",
               operatingSystem: "Android, Linux, macOS, Windows",
               isAccessibleForFree: true,

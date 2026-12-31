@@ -4,21 +4,25 @@ import Link from "next/link";
 import { ArrowUpRight, Code2, Menu, X } from "lucide-react";
 import { ANDROID_REPO, REPO_URL } from "@/lib/constants";
 import brand from "../../public/brand.json";
-export function HookyLogo() {
+export function PivocutLogo() {
+  const [x, y, width, height] = brand.lockup.viewBox.split(" ").map(Number);
+  const placement = brand.lockup.mark;
   return (
-    <svg className="hooky-logo" viewBox="0 0 186 40" fill="currentColor" role="img" aria-label={brand.wordmark}>
-      <path className="logo-mark" transform="scale(1.08)" d={brand.mark} />
-      <g transform="translate(47 0)">
-        <path d={brand.lettering} />
-        <path className="logo-stop" d={brand.stop} />
+    <svg className="pivocut-logo" viewBox={brand.lockup.viewBox} role="img" aria-label={brand.wordmark}>
+      <rect x={x} y={y} width={width} height={height} rx="4" fill={brand.light.paper} />
+      <g transform={`translate(${placement.translateX} ${placement.translateY}) scale(${placement.scaleX} ${placement.scaleY})`}>
+        <g fill="none" stroke={brand.mark.color} strokeWidth={brand.mark.strokeWidth} strokeLinecap={brand.mark.strokeLinecap as "round"} strokeLinejoin={brand.mark.strokeLinejoin as "round"}>
+          {brand.mark.paths.map((path) => <path key={path} d={path} />)}
+        </g>
       </g>
+      {brand.lockup.lettering.map(({ path, color }) => <path key={path} d={path} fill={color} />)}
     </svg>
   );
 }
 function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="Hooky home">
-      <HookyLogo />
+    <Link href="/" className="brand" aria-label="Pivocut home">
+      <PivocutLogo />
     </Link>
   );
 }
@@ -41,8 +45,8 @@ export function SiteHeader({ docs = false, view }: { docs?: boolean; view?: stri
   return (
     <header className={`site-header ${view && view !== "gallery" ? "editing" : ""}`}>
       <div className="header-inner">
-        {docs ? <Brand /> : <a href="#gallery" className="brand" aria-label="Hooky home" onClick={close}><HookyLogo /></a>}
-        {view && <nav className="story-tabs" aria-label="Hooky demos">
+        {docs ? <Brand /> : <a href="#gallery" className="brand" aria-label="Pivocut home" onClick={close}><PivocutLogo /></a>}
+        {view && <nav className="story-tabs" aria-label="Pivocut demos">
           {[["gallery", "Gallery"], ["studio", "Studio"], ["phone", "Android"]].map(([id, label]) => (
             <a href={`#${id}`} key={id} onClick={close} aria-current={view === id ? "page" : undefined}>{label}</a>
           ))}
@@ -62,7 +66,7 @@ export function SiteHeader({ docs = false, view }: { docs?: boolean; view?: stri
             Captions
           </Link>
           <Link href="/#compare" onClick={close}>
-            Why Hooky
+            Why Pivocut
           </Link>
           <Link
             href="/docs"
@@ -88,7 +92,7 @@ export function SiteHeader({ docs = false, view }: { docs?: boolean; view?: stri
             </select>
           </label>
           <Link href="/#install" className="button button-accent button-small">
-            Get Hooky <ArrowUpRight size={16} />
+            Get Pivocut <ArrowUpRight size={16} />
           </Link>
           <button
             className="mobile-menu"

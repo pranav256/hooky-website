@@ -4,52 +4,83 @@ const { resolve } = require("node:path");
 const root = resolve(__dirname, "..");
 const brand = JSON.parse(readFileSync(resolve(root, "public/brand.json"), "utf8"));
 const roles = { paper: "bg", card: "panel", warm: "raised", ink: "text", muted: "muted", rule: "line", accent: "accent", onAccent: "on-accent", green: "success", error: "danger" };
-const declarations = (palette) => Object.entries(roles).map(([key, name]) => `  --hooky-${name}: ${palette[key]};`).join("\n");
+const declarations = (palette) => Object.entries(roles).map(([key, name]) => `  --pivocut-${name}: ${palette[key]};`).join("\n");
 const css = `/* Generated from brand.json by scripts/brand-assets.cjs. */
 :root {
   color-scheme: dark;
 ${declarations(brand.dark)}
-  --hooky-deep: var(--hooky-bg);
-  --hooky-secondary: var(--hooky-muted);
-  --hooky-violet: var(--hooky-muted);
-  --hooky-radius: 1rem;
-  --hooky-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --hooky-display: "Arial Black", "Arial", sans-serif;
-  --hooky-mono: ui-monospace, Consolas, monospace;
-  --hooky-shadow: 0 14px 44px rgb(15 6 12 / 12%);
-  --bg-deep: var(--hooky-deep); --bg-page: var(--hooky-bg);
-  --card: var(--hooky-panel); --raised: var(--hooky-raised); --raised-hover: var(--hooky-raised);
-  --hairline: var(--hooky-line); --hairline-hover: var(--hooky-text);
-  --text-primary: var(--hooky-text); --text-secondary: var(--hooky-muted); --text-muted: var(--hooky-muted);
-  --accent: var(--hooky-accent); --accent-dim: color-mix(in srgb, var(--hooky-accent) 8%, transparent);
-  --danger: var(--hooky-danger); --font-sans: var(--hooky-sans); --font-mono: var(--hooky-mono);
+  --pivocut-deep: var(--pivocut-bg);
+  --pivocut-secondary: var(--pivocut-muted);
+  --pivocut-violet: var(--pivocut-muted);
+  --pivocut-radius: 1rem;
+  --pivocut-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --pivocut-display: "Arial Black", "Arial", sans-serif;
+  --pivocut-mono: ui-monospace, Consolas, monospace;
+  --pivocut-shadow: 0 14px 44px rgb(15 6 12 / 12%);
+  --bg-deep: var(--pivocut-deep); --bg-page: var(--pivocut-bg);
+  --card: var(--pivocut-panel); --raised: var(--pivocut-raised); --raised-hover: var(--pivocut-raised);
+  --hairline: var(--pivocut-line); --hairline-hover: var(--pivocut-text);
+  --text-primary: var(--pivocut-text); --text-secondary: var(--pivocut-muted); --text-muted: var(--pivocut-muted);
+  --accent: var(--pivocut-accent); --accent-dim: color-mix(in srgb, var(--pivocut-accent) 8%, transparent);
+  --danger: var(--pivocut-danger); --font-sans: var(--pivocut-sans); --font-mono: var(--pivocut-mono);
 }
 :root[data-theme="light"] { color-scheme: light;
 ${declarations(brand.light)}
 }
-.appearance-control { display: inline-flex; align-items: center; gap: .5rem; font: .75rem var(--hooky-mono); color: var(--hooky-muted); }
-.appearance-control select { min-height: 44px; max-width: 7rem; padding: .5rem; border: 1px solid var(--hooky-line); border-radius: var(--hooky-radius); background: var(--hooky-panel); color: var(--hooky-text); cursor: pointer; }
+.appearance-control { display: inline-flex; align-items: center; gap: .5rem; font: .75rem var(--pivocut-mono); color: var(--pivocut-muted); }
+.appearance-control select { min-height: 44px; max-width: 7rem; padding: .5rem; border: 1px solid var(--pivocut-line); border-radius: var(--pivocut-radius); background: var(--pivocut-panel); color: var(--pivocut-text); cursor: pointer; }
 `;
-const mark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${brand.viewBox}" fill="currentColor"><path d="${brand.mark}"/></svg>\n`;
-const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><style>rect{fill:${brand.light.accent}}path{fill:${brand.light.onAccent}}@media(prefers-color-scheme:dark){rect{fill:${brand.dark.accent}}path{fill:${brand.dark.onAccent}}}</style><rect width="40" height="40" rx="5"/><path transform="translate(4 4)" d="${brand.mark}"/></svg>\n`;
-const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 186 40"><path transform="scale(1.08)" d="${brand.mark}"/><path transform="translate(47 0)" d="${brand.lettering}${brand.stop}"/></svg>\n`;
-for (const [file, content] of Object.entries({ "brand.css": css, "brand-mark.svg": mark, "brand-wordmark.svg": wordmark, "favicon.svg": favicon })) {
-  writeFileSync(resolve(root, "public", file), content);
-}
-if (process.argv.includes("--android")) {
-  const app = resolve(root, "../hooky-android/app/src/main");
-  if (!existsSync(app)) throw new Error("Android sibling not found");
-  mkdirSync(resolve(app, "res/drawable"), { recursive: true });
+const markGroup = () => `<g fill="none" stroke="${brand.mark.color}" stroke-width="${brand.mark.strokeWidth}" stroke-linecap="${brand.mark.strokeLinecap}" stroke-linejoin="${brand.mark.strokeLinejoin}">${brand.mark.paths.map((path) => `<path d="${path}"/>`).join("")}</g>`;
+const lockupContent = () => {
+  const { translateX, translateY, scaleX, scaleY } = brand.lockup.mark;
+  return `<g transform="translate(${translateX} ${translateY}) scale(${scaleX} ${scaleY})">${markGroup()}</g>${brand.lockup.lettering.map(({ path, color }) => `<path fill="${color}" d="${path}"/>`).join("")}`;
+};
+const mark = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${brand.viewBox}">${markGroup()}</svg>\n`;
+const wordmark = () => {
+  const [x, y, width, height] = brand.lockup.viewBox.split(" ").map(Number);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${brand.lockup.viewBox}"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="4" fill="${brand.light.paper}"/>${lockupContent()}</svg>\n`;
+};
+const favicon = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="15" fill="${brand.light.paper}"/><g transform="translate(12 12)">${markGroup()}</g></svg>\n`;
+
+function androidAssets() {
+  const vector = (width, height, content, dpWidth = width, dpHeight = height) => `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${dpWidth}dp" android:height="${dpHeight}dp" android:viewportWidth="${width}" android:viewportHeight="${height}">${content}</vector>\n`;
+  const paths = brand.mark.paths.map((path) => `<path android:fillColor="#00000000" android:strokeColor="${brand.mark.color}" android:strokeWidth="${brand.mark.strokeWidth}" android:strokeLineCap="${brand.mark.strokeLinecap}" android:strokeLineJoin="${brand.mark.strokeLinejoin}" android:pathData="${path}"/>`).join("");
+  const [x, y, width, height] = brand.lockup.viewBox.split(" ").map(Number);
+  const placement = brand.lockup.mark;
+  const backdrop = `<path android:fillColor="${brand.light.paper}" android:pathData="M0 0H${width}V${height}H0Z"/>`;
+  const lockup = `<group android:translateX="${-x}" android:translateY="${-y}"><group android:translateX="${placement.translateX}" android:translateY="${placement.translateY}" android:scaleX="${placement.scaleX}" android:scaleY="${placement.scaleY}">${paths}</group>${brand.lockup.lettering.map(({ path, color }) => `<path android:fillColor="${color}" android:pathData="${path}"/>`).join("")}</group>`;
   const fields = Object.keys(brand.light).map((name) => name[0].toUpperCase() + name.slice(1));
-  const kotlin = `package dev.hooky.android.ui\n\nimport androidx.compose.ui.graphics.Color\n\n// Generated from hooky-website/public/brand.json.\ninternal data class AnalogPalette(\n${fields.map((field) => `    val ${field}: Color,`).join("\n")}\n)\n\n${["light", "dark"].map((mode) => `internal val ${mode === "light" ? "Light" : "Dark"}AnalogPalette = AnalogPalette(\n${Object.entries(brand[mode]).map(([key, value]) => `    ${key[0].toUpperCase() + key.slice(1)} = Color(0xFF${value.slice(1).toUpperCase()}),`).join("\n")}\n)`).join("\n\n")}\n`;
-  writeFileSync(resolve(app, "java/dev/hooky/android/ui/AnalogPalette.kt"), kotlin);
-  writeFileSync(resolve(app, "res/drawable/ic_hooky.xml"), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32"><path android:fillColor="#FFFFFFFF" android:pathData="${brand.mark}"/></vector>\n`);
-  writeFileSync(resolve(app, "res/drawable/ic_hooky_wordmark.xml"), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="186dp" android:height="40dp" android:viewportWidth="186" android:viewportHeight="40">
-    <group android:scaleX="1.08" android:scaleY="1.08"><path android:fillColor="#FFFFFFFF" android:pathData="${brand.mark}"/></group>
-    <group android:translateX="47"><path android:fillColor="#FFFFFFFF" android:pathData="${brand.lettering}${brand.stop}"/></group>
-</vector>\n`);
-  mkdirSync(resolve(app, "res/values"), { recursive: true });
-  writeFileSync(resolve(app, "res/values/brand.xml"), `<resources><color name="hooky_launcher_background">${brand.dark.accent}</color></resources>\n`);
-  writeFileSync(resolve(app, "res/drawable/ic_hooky_launcher.xml"), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="40" android:viewportHeight="40"><path android:fillColor="${brand.dark.accent}" android:pathData="M0 0H40V40H0Z"/><group android:translateX="4" android:translateY="4"><path android:fillColor="${brand.dark.onAccent}" android:pathData="${brand.mark}"/></group></vector>\n`);
+  const kotlin = `package dev.pivocut.android.ui\n\nimport androidx.compose.ui.graphics.Color\n\n// Generated from pivocut-website/public/brand.json.\ninternal data class AnalogPalette(\n${fields.map((field) => `    val ${field}: Color,`).join("\n")}\n)\n\n${["light", "dark"].map((mode) => `internal val ${mode === "light" ? "Light" : "Dark"}AnalogPalette = AnalogPalette(\n${Object.entries(brand[mode]).map(([key, value]) => `    ${key[0].toUpperCase() + key.slice(1)} = Color(0xFF${value.slice(1).toUpperCase()}),`).join("\n")}\n)`).join("\n\n")}\n`;
+  return {
+    "java/dev/pivocut/android/ui/AnalogPalette.kt": kotlin,
+    "res/drawable/ic_pivocut.xml": vector(96, 96, paths, 32, 32),
+    "res/drawable/ic_pivocut_wordmark.xml": vector(width, height, backdrop + lockup),
+    "res/drawable/ic_pivocut_launcher.xml": vector(108, 108, `<path android:fillColor="${brand.light.paper}" android:pathData="M0 0H108V108H0Z"/><group android:translateX="18" android:translateY="18" android:scaleX="0.75" android:scaleY="0.75">${paths}</group>`),
+    "res/values/brand.xml": `<resources><color name="pivocut_launcher_background">${brand.light.paper}</color></resources>\n`,
+  };
 }
-console.log(`Generated ${brand.name} palettes and play mark` + (process.argv.includes("--android") ? " for web and Android" : " for web"));
+
+async function generate() {
+  const androidIndex = process.argv.indexOf("--android");
+  const android = androidIndex === -1 ? null : process.argv[androidIndex + 1];
+  if (androidIndex !== -1 && (!android || !existsSync(resolve(android, "AndroidManifest.xml")))) throw new Error("Usage: npm run sync:brand -- --android <existing app/src/main directory>");
+  if (brand.lockup.lettering.length !== 2) throw new Error("The approved title and tagline must be outlined in brand.json");
+  for (const [file, content] of Object.entries({ "brand.css": css, "brand-mark.svg": mark(), "brand-wordmark.svg": wordmark(), "favicon.svg": favicon() })) writeFileSync(resolve(root, "public", file), content);
+  const sharp = require("sharp");
+  await sharp(Buffer.from(favicon())).resize(180, 180).png().toFile(resolve(root, "public/apple-touch-icon.png"));
+  // shortcut: repaint the captured social image logo region; recapture when its layout or sample changes.
+  const social = readFileSync(resolve(root, "public/og-image.png"));
+  const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect x="60" y="92" width="680" height="108" fill="${brand.dark.paper}"/>${wordmark().replace("<svg ", '<svg x="64" y="112" width="216" height="72" ')}</svg>`;
+  await sharp(social).composite([{ input: Buffer.from(overlay) }]).png().toFile(resolve(root, "public/og-image.png"));
+  if (android) {
+    for (const [file, content] of Object.entries(androidAssets())) {
+      const output = resolve(android, file);
+      mkdirSync(resolve(output, ".."), { recursive: true });
+      writeFileSync(output, content);
+    }
+  }
+  console.log(`Generated ${brand.name} palettes and Cat P assets${android ? " for web and Android" : " for web"}`);
+}
+
+if (require.main === module) generate().catch((error) => { console.error(error); process.exitCode = 1; });
+module.exports = { androidAssets };

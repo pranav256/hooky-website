@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/constants";
 
-const title = "Hooky Docs | Setup and Studio guide";
+const title = "Pivocut Docs | Setup and Studio guide";
 const description =
-  "Install Hooky, configure your local Studio, find video moments, correct captions and export clips. Setup, CLI and troubleshooting reference.";
+  "Install Pivocut, configure your local Studio, find video moments, correct captions and export clips. Setup, CLI and troubleshooting reference.";
 
 export const metadata: Metadata = {
   title,
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: new URL("/docs", SITE_URL).href },
   openGraph: {
     type: "website",
-    siteName: "Hooky",
+    siteName: "Pivocut",
     title,
     description,
     url: new URL("/docs", SITE_URL).href,

@@ -161,7 +161,7 @@ function DocsSidebar() {
       </nav>
 
       <div className="docs-sidebar-footer">
-        <p className="docs-meta-text">Hooky Engine 1.0.0</p>
+        <p className="docs-meta-text">Pivocut Engine 1.0.0</p>
         <p className="docs-meta-sub">MIT Licensed · Open Source</p>
       </div>
     </aside>
@@ -232,7 +232,7 @@ export default function DocsPage() {
             <div className="doc-callout tip" id="android">
               <strong>Android 6.0 or newer</strong>
               <p>
-                <a href={ANDROID_APK}>Download Android APK</a> (v{ANDROID_VERSION}) and open the file to install Hooky.
+                <a href={ANDROID_APK}>Download Android APK</a> (v{ANDROID_VERSION}) and open the file to install Pivocut.
                 If prompted, allow installs from your browser or file manager. Add your Gemini key in Settings for AI selection.
               </p>
               <p>
@@ -250,7 +250,7 @@ export default function DocsPage() {
                 manage Python dependencies and check prerequisites. Run{" "}
                 <code>doctor</code> first and follow any instructions for your
                 operating system, then use <code>setup</code> to configure
-                Hooky.
+                Pivocut.
               </p>
             </div>
 
@@ -437,7 +437,7 @@ export default function DocsPage() {
             <div className="docs-image-card">
               <img
                 src="/images/engine_studio.webp"
-                alt="Hooky Studio with a portrait canvas, clip timing and illustrative captions"
+                alt="Pivocut Studio with a portrait canvas, clip timing and illustrative captions"
                 width={1440}
                 height={1000}
                 loading="lazy"
@@ -520,7 +520,7 @@ export default function DocsPage() {
               <div className="docs-image-card" style={{ margin: 0 }}>
                 <img
                   src="/images/engine_settings.webp"
-                  alt="Hooky Settings Editor"
+                  alt="Pivocut Settings Editor"
                   width={1440}
                   height={1000}
                   loading="lazy"
@@ -532,7 +532,7 @@ export default function DocsPage() {
               <div className="docs-image-card" style={{ margin: 0 }}>
                 <img
                   src="/images/engine_radar.webp"
-                  alt="Hooky Channel Radar Monitor"
+                  alt="Pivocut Channel Radar Monitor"
                   width={1440}
                   height={1000}
                   loading="lazy"
@@ -685,7 +685,7 @@ export default function DocsPage() {
               Projects use versioned JSON files in{" "}
               <code>STATE_DIR/web_projects</code>, separate from job history and
               temporary source caches. They survive Studio restarts and history
-              cleanup. Keep this directory if you move your Hooky state to
+              cleanup. Keep this directory if you move your Pivocut state to
               another machine.
             </p>
             <div className="doc-callout">
@@ -709,7 +709,7 @@ export default function DocsPage() {
               <span className="docs-tag">TERMINAL REFERENCE</span>
               <h2 className="docs-section-title">CLI Command Reference</h2>
               <p className="docs-lede">
-                Every feature in Hooky can be scripted headlessly or scheduled
+                Every feature in Pivocut can be scripted headlessly or scheduled
                 via cron / Task Scheduler.
               </p>
             </div>
@@ -757,7 +757,7 @@ export default function DocsPage() {
               <span className="docs-tag">CONFIGURATION</span>
               <h2 className="docs-section-title">Config &amp; Environment</h2>
               <p className="docs-lede">
-                Customize Hooky&apos;s AI models, FFmpeg quality profiles,
+                Customize Pivocut&apos;s AI models, FFmpeg quality profiles,
                 subtitle typography, and Instagram safe posting windows.
               </p>
             </div>
@@ -901,7 +901,7 @@ D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</cod
 
             <div className="faq-list">
               <div className="faq-item">
-                <h3>Do I need an NVIDIA GPU to run Hooky?</h3>
+                <h3>Do I need an NVIDIA GPU to run Pivocut?</h3>
                 <p>
                   <strong>No.</strong> Local transcription uses Whisper on the
                   CPU with <code>int8</code> by default. Rendering uses FFmpeg
@@ -913,17 +913,17 @@ D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</cod
               <div className="faq-item">
                 <h3>How much does the Google Gemini API cost?</h3>
                 <p>
-                  Hooky uses your Gemini API key for transcript analysis.
+                  Pivocut uses your Gemini API key for transcript analysis.
                   Available models, free allowances, pricing, and quotas depend
                   on your Google project. Check Google AI Studio before running
-                  analysis; Hooky does not guarantee free API usage.
+                  analysis; Pivocut does not guarantee free API usage.
                 </p>
               </div>
 
               <div className="faq-item">
                 <h3>How does publishing handle retries?</h3>
                 <p>
-                  Hooky incorporates human-like jitter intervals (60–120 minutes
+                  Pivocut incorporates human-like jitter intervals (60–120 minutes
                   between posts), configurable posting hour windows (e.g. 5 PM
                   to midnight), and atomic upload locks. It marks posts with an
                   uncertain outcome state rather than immediately retrying,

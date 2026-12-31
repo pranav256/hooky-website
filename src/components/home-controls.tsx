@@ -69,8 +69,8 @@ export function InstallTerminal() {
 
 const faqs = [
   {
-    q: "Is Hooky really free?",
-    a: "Hooky is free and open source. The desktop engine uses the MIT license. The Android app ships under GPLv3. There are no software subscriptions, watermarks or minute caps. Google’s API pricing and quotas apply when you use your Gemini key.",
+    q: "Is Pivocut really free?",
+    a: "Pivocut is free and open source. The desktop engine uses the MIT license. The Android app ships under GPLv3. There are no software subscriptions, watermarks or minute caps. Google’s API pricing and quotas apply when you use your Gemini key.",
   },
   {
     q: "What stays on my machine?",
@@ -90,7 +90,7 @@ const faqs = [
   },
   {
     q: "What can I save from this page?",
-    a: "Save cover downloads a portrait PNG from a sample frame. The video stays unchanged. Sample projects and edits last until you reload. Install Hooky to work with your own footage and export MP4 clips.",
+    a: "Save cover downloads a portrait PNG from a sample frame. The video stays unchanged. Sample projects and edits last until you reload. Install Pivocut to work with your own footage and export MP4 clips.",
   },
 ];
 

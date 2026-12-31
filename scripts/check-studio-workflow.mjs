@@ -122,7 +122,7 @@ try {
         return route.fulfill({
           contentType: "application/zip",
           headers: {
-            "Content-Disposition": 'attachment; filename="hooky-clips.zip"',
+            "Content-Disposition": 'attachment; filename="pivocut-clips.zip"',
           },
           body: "Fixture ZIP",
         });
@@ -666,7 +666,7 @@ try {
       await page.locator(".output-card").first().textContent(),
       /literal/,
     );
-    const token = await page.evaluate(() => window.__HOOKY_TOKEN__);
+    const token = await page.evaluate(() => window.__PIVOCUT_TOKEN__);
     const bulkUrl = new URL(
       await page.locator("#outputs-download-all").getAttribute("href"),
       studio,
@@ -675,7 +675,7 @@ try {
     assert.equal(bulkUrl.searchParams.get("token"), token);
     const downloadEvent = page.waitForEvent("download");
     await page.locator("#outputs-download-all").click();
-    assert.equal((await downloadEvent).suggestedFilename(), "hooky-clips.zip");
+    assert.equal((await downloadEvent).suggestedFilename(), "pivocut-clips.zip");
     await page
       .locator(".output-collection")
       .nth(1)

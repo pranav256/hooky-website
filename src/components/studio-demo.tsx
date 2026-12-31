@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { captionTrack, presetIds, presets, studioWordMs, type Preset } from "@/lib/captions";
-import { HookyLogo } from "./site-shell";
+import { PivocutLogo } from "./site-shell";
 
 const moments = [
   {
@@ -258,7 +258,7 @@ export function StudioDemo() {
     <div className="studio-demo editing">
       <div className="demo-titlebar">
         <div className="demo-brand">
-          <HookyLogo /> <span>Studio</span>
+          <PivocutLogo /> <span>Studio</span>
         </div>
         <span className="demo-version">Interactive sample tour</span>
       </div>
@@ -610,7 +610,7 @@ export function StudioDemo() {
                     </button>
                   </div>
                   <p id="demo-project-help">
-                    Sample saves last for this page visit. Installed Hooky saves
+                    Sample saves last for this page visit. Installed Pivocut saves
                     projects to your disk.
                   </p>
                   <p className="demo-project-status" role="status">
@@ -683,10 +683,10 @@ export function StudioDemo() {
               <div>
                 <strong>This is a sample tour.</strong>
                 <p>
-                  Install Hooky to analyze your footage and export a real clip.
+                  Install Pivocut to analyze your footage and export a real clip.
                 </p>
                 <Link href="#install" className="text-action">
-                  Get Hooky →
+                  Get Pivocut →
                 </Link>
               </div>
               <button
@@ -701,7 +701,7 @@ export function StudioDemo() {
       </div>
       <div className="demo-statusbar">
         <span>Sample tour</span>
-        <span>Install Hooky to work with your footage.</span>
+        <span>Install Pivocut to work with your footage.</span>
       </div>
     </div>
   );

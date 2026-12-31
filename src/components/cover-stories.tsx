@@ -93,7 +93,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
       paintCover(canvas, image, story, current);
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
-      link.download = `hooky-cover-${number(current)}.png`;
+      link.download = `pivocut-cover-${number(current)}.png`;
       link.click();
       setNotice("Cover ready · 1080 × 1920 PNG");
     } catch {
@@ -201,7 +201,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
               <div className="opening-copy"><div className="label">Your next clip is in there.</div>
                 <h1 tabIndex={-1} ref={heading}>Find the moment.<br /><em>Make it yours.</em></h1>
                 <p>Turn a long video into captioned shorts. Adjust the cut, framing and cover.</p>
-                <div className="tools"><a className="primary" href="#install">Get Hooky <ArrowUpRight /></a><a className="outlined" href="#studio">Try a clip <Play /></a></div>
+                <div className="tools"><a className="primary" href="#install">Get Pivocut <ArrowUpRight /></a><a className="outlined" href="#studio">Try a clip <Play /></a></div>
                 <span className="opening-note">Free and open source. Android + desktop.</span>
               </div>
               <div className="hero-review"><div className="review-top"><span>Clip preview</span><span role="status">{count}</span></div>{preview}{transport}{status}</div>
@@ -234,7 +234,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
             <aside><span className="label">Android demo</span><h1 tabIndex={-1} ref={heading}>Swipe to choose.</h1>
               <p>Swipe up on the cover for the next clip. Tap Edit cover to try a new headline or crop.</p>
               <p className="help">This browser demo saves a separate PNG. The published APK may have different tools.</p>
-              <a className="story-link" href="#install">Get Hooky for Android <ArrowRight /></a>
+              <a className="story-link" href="#install">Get Pivocut for Android <ArrowRight /></a>
             </aside>
             <div className={`handset ${watching ? "playing" : ""}`}>
               {preview}<div className="floating"><span className="count">{count}</span>{watch}</div>{transport}
@@ -249,7 +249,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
           </section>}
           <div className="story-notes">
             <span>Sample interview footage with illustrative copy. <a href="/SOURCES.md">Credits</a></span>
-            <a href="#workflow">How Hooky works <ArrowRight /></a>
+            <a href="#workflow">How Pivocut works <ArrowRight /></a>
           </div>
         </div>
       </div>

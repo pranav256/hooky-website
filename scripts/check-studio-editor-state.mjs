@@ -14,7 +14,7 @@ const field = id => {
 };
 const context = vm.createContext({
   URL, URLSearchParams, AbortSignal, Headers, console,
-  window: { __HOOKY_TOKEN__: "PLACEHOLDER", location: { search: "" }, fetch() {}, addEventListener() {} },
+  window: { __PIVOCUT_TOKEN__: "PLACEHOLDER", location: { search: "" }, fetch() {}, addEventListener() {} },
   document: { addEventListener() {}, getElementById: id => ["creative-editor", "creative-preview-layers"].includes(id) ? null : field(id),
     querySelector: selector => selector === ".canvas-captions" ? field("captions") : null, querySelectorAll: () => [] },
   localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },

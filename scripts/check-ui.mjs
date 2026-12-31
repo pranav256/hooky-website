@@ -104,7 +104,7 @@ const checkCovers = async (width) => {
     const download = page.waitForEvent("download");
     await click(".work .primary");
     const file = await download;
-    assert.equal(file.suggestedFilename(), "hooky-cover-01.png");
+    assert.equal(file.suggestedFilename(), "pivocut-cover-01.png");
     const bytes = readFileSync(await file.path());
     assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1920]);

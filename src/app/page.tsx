@@ -77,11 +77,11 @@ export default function Home() {
         <section id="capabilities" className="section features-section">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Inside Hooky</p>
+              <p className="eyebrow">Inside Pivocut</p>
               <h2>Make the <em>final cut.</em></h2>
             </div>
             <p>
-              Hooky is an open-source video clipper. Install Studio to work with your own footage, or download the standalone Android app.
+              Pivocut is an open-source video clipper. Install Studio to work with your own footage, or download the standalone Android app.
             </p>
           </div>
           <div className="feature-list">
@@ -234,7 +234,7 @@ export default function Home() {
         <section id="install" className="section install-section">
           <div className="install-intro">
             <p className="eyebrow">Get started</p>
-            <h2>Get <em>Hooky.</em></h2>
+            <h2>Get <em>Pivocut.</em></h2>
             <a className="button button-accent" href={ANDROID_APK}>
               Download Android APK <ArrowDown size={16} />
             </a>
@@ -282,7 +282,7 @@ export default function Home() {
             <h2>Ready to <em>edit?</em></h2>
           </div>
           <a className="button button-accent" href="#install">
-            Get Hooky <ArrowUpRight size={18} />
+            Get Pivocut <ArrowUpRight size={18} />
           </a>
         </section>
       </CoverStories>

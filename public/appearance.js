@@ -1,8 +1,13 @@
 (() => {
-  const key = "hooky-appearance";
+  const key = "pivocut-appearance";
+  const legacyKey = "hooky-appearance";
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   let preference = "dark";
-  try { preference = localStorage.getItem(key) || "dark"; } catch { /* Keep the default when storage is unavailable. */ }
+  try {
+    const saved = localStorage.getItem(key);
+    preference = ["system", "light", "dark"].includes(saved) ? saved : localStorage.getItem(legacyKey) || "dark";
+    if (["system", "light", "dark"].includes(preference)) localStorage.setItem(key, preference);
+  } catch { /* Keep the default when storage is unavailable. */ }
   const apply = (value) => {
     preference = ["system", "light", "dark"].includes(value) ? value : "dark";
     document.documentElement.dataset.appearance = preference;

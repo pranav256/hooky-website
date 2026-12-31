@@ -28,7 +28,7 @@ for (const name of usedIcons) {
   assert(iconRuntime.lucide.icons[exportedName], `Missing bundled Studio icon: ${name}`);
 }
 const require = createRequire(import.meta.url);
-const isolated = mkdtempSync(resolve(tmpdir(), "hooky-browser-"));
+const isolated = mkdtempSync(resolve(tmpdir(), "pivocut-browser-"));
 const artifacts = resolve(root, ".design-review");
 mkdirSync(artifacts, { recursive: true });
 writeFileSync(resolve(isolated, ".env"), "GEMINI_API_KEY=\n");
@@ -37,7 +37,7 @@ writeFileSync(resolve(isolated, "links.txt"), "");
 const children = [];
 const logs = [];
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-  !/KEY|TOKEN|PASSWORD|SECRET|^HOOKY_|^STATE_DIR$|^OUTPUT_DIR$|^CHANNELS_FILE$|^LINKS_FILE$|^IG_/i.test(key)));
+  !/KEY|TOKEN|PASSWORD|SECRET|^(PIVOCUT|HOOKY)_|^STATE_DIR$|^OUTPUT_DIR$|^CHANNELS_FILE$|^LINKS_FILE$|^IG_/i.test(key)));
 const freePort = async () => {
   const server = createServer();
   await new Promise((accept, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", accept); });
@@ -78,8 +78,8 @@ try {
   const env = { ...cleanEnv, WEBSITE_URL: website, STUDIO_URL: studio };
   const web = start(process.execPath, [require.resolve("next/dist/bin/next"), "start", "-H", "127.0.0.1", "-p", String(websitePort)], root, env, "website-server");
   const python = process.env.ENGINE_PYTHON || resolve(engine, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
-  const api = start(python, ["-m", "uvicorn", "hooky.web.server:app", "--host", "127.0.0.1", "--port", String(studioPort)], engine, {
-    ...env, HOOKY_PROJECT_ROOT: isolated, HOOKY_SETTINGS_SNAPSHOT: "1", GEMINI_API_KEY: "", IG_PASSWORD: "",
+  const api = start(python, ["-m", "uvicorn", "pivocut.web.server:app", "--host", "127.0.0.1", "--port", String(studioPort)], engine, {
+    ...env, PIVOCUT_PROJECT_ROOT: isolated, PIVOCUT_SETTINGS_SNAPSHOT: "1", GEMINI_API_KEY: "", IG_PASSWORD: "",
     STATE_DIR: resolve(isolated, "state"), OUTPUT_DIR: resolve(isolated, "output"),
     CHANNELS_FILE: resolve(isolated, "channels.txt"), LINKS_FILE: resolve(isolated, "links.txt"),
   }, "studio-server");

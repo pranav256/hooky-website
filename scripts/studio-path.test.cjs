@@ -5,6 +5,22 @@ const { join, resolve } = require("node:path");
 const { test } = require("node:test");
 const { resolveStudioDir } = require("./studio-assets.cjs");
 
+test("studio tools prefer the renamed package and new environment override", (t) => {
+  const workspace = mkdtempSync(join(tmpdir(), "pivocut-paths-"));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  const root = join(workspace, "pivocut-website");
+  const legacy = join(workspace, "Hooky", "pivocut", "web", "static");
+  const current = join(workspace, "Pivocut", "pivocut", "web", "static");
+  for (const directory of [legacy, current]) {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "index.html"), "studio");
+  }
+  assert.equal(resolveStudioDir(undefined, { root, env: {} }), current);
+  assert.equal(resolveStudioDir(undefined, { root, env: { PIVOCUT_STUDIO_DIR: current, HOOKY_STUDIO_DIR: legacy } }), current);
+  assert.equal(resolveStudioDir(legacy, { root, env: { PIVOCUT_STUDIO_DIR: current } }), legacy);
+  assert.throws(() => resolveStudioDir(undefined, { root, env: { PIVOCUT_STUDIO_DIR: join(workspace, "missing"), HOOKY_STUDIO_DIR: legacy } }), /not found/);
+});
+
 test("studio tools find current and legacy siblings and honor explicit overrides", (t) => {
   const workspace = mkdtempSync(join(tmpdir(), "hooky-paths-"));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
@@ -16,7 +32,7 @@ test("studio tools find current and legacy siblings and honor explicit overrides
     writeFileSync(join(path, "index.html"), "studio");
     return path;
   };
-  assert.throws(() => resolveStudioDir(undefined, options), /HOOKY_STUDIO_DIR/);
+  assert.throws(() => resolveStudioDir(undefined, options), /PIVOCUT_STUDIO_DIR/);
   const legacy = createStudio("Hooky");
   assert.equal(resolveStudioDir(undefined, options), legacy);
   const current = createStudio("Hooky-engine");
@@ -47,7 +63,7 @@ for (const source of ["explicit", "environment"]) {
     const env = { HOOKY_STUDIO_DIR: source === "explicit" ? valid : invalid };
 
     assert.throws(() => resolveStudioDir(source === "explicit" ? invalid : undefined, { root, env }), {
-      message: `Studio index.html not found. Checked: ${invalid}. Pass the static directory as an argument or set HOOKY_STUDIO_DIR.`,
+      message: `Studio index.html not found. Checked: ${invalid}. Pass the static directory as an argument or set PIVOCUT_STUDIO_DIR.`,
     });
   });
 }
@@ -96,7 +112,7 @@ for (const source of ["explicit", "environment"]) {
     const env = { HOOKY_STUDIO_DIR: source === "explicit" ? resolve("simulated-valid-studio") : denied };
 
     assert.throws(() => resolveWithDenial(source === "explicit" ? denied : undefined, { root, env }), {
-      message: `Studio index.html not found. Checked: ${denied}. Pass the static directory as an argument or set HOOKY_STUDIO_DIR.`,
+      message: `Studio index.html not found. Checked: ${denied}. Pass the static directory as an argument or set PIVOCUT_STUDIO_DIR.`,
     });
     assert.deepEqual(opened, [[resolve(denied, "index.html"), "r"]]);
     assert.deepEqual(closed, []);
@@ -105,8 +121,8 @@ for (const source of ["explicit", "environment"]) {
 
 test("studio tools fall back after simulated preferred-sibling EACCES read-open denial", (t) => {
   const root = resolve("simulated-website");
-  const preferred = resolve(root, "../Hooky-engine/hooky/web/static");
-  const legacy = resolve(root, "../Hooky/hooky/web/static");
+  const preferred = resolve(root, "../Pivocut/pivocut/web/static");
+  const legacy = resolve(root, "../Hooky/pivocut/web/static");
   const opened = [];
   const closed = [];
   const resolveWithDenial = resolverWithSimulatedFs(t, {
@@ -152,7 +168,7 @@ for (const outcome of ["regular file", "directory", "fstat error", "close error"
       assert.equal(resolveWithDescriptor(configured, options), configured);
     } else {
       assert.throws(() => resolveWithDescriptor(configured, options), {
-        message: `Studio index.html not found. Checked: ${configured}. Pass the static directory as an argument or set HOOKY_STUDIO_DIR.`,
+        message: `Studio index.html not found. Checked: ${configured}. Pass the static directory as an argument or set PIVOCUT_STUDIO_DIR.`,
       });
     }
     assert.deepEqual(inspected, [0]);

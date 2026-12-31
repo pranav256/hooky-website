@@ -5,10 +5,10 @@ const { resolve } = require("node:path");
 const websiteRoot = resolve(__dirname, "..");
 
 function resolveStudioDir(explicit, { root = websiteRoot, env = process.env } = {}) {
-  const configured = explicit || env.HOOKY_STUDIO_DIR;
+  const configured = explicit || env.PIVOCUT_STUDIO_DIR || env.HOOKY_STUDIO_DIR;
   const candidates = configured
     ? [resolve(configured)]
-    : ["../Hooky-engine/hooky/web/static", "../Hooky/hooky/web/static"].map((path) => resolve(root, path));
+    : ["../Pivocut/pivocut/web/static", "../Hooky/pivocut/web/static", "../Hooky-engine/hooky/web/static", "../Hooky/hooky/web/static"].map((path) => resolve(root, path));
   const destination = candidates.find((path) => {
     try {
       const descriptor = openSync(resolve(path, "index.html"), "r");
@@ -22,7 +22,7 @@ function resolveStudioDir(explicit, { root = websiteRoot, env = process.env } = 
     }
   });
   if (!destination) {
-    throw new Error(`Studio index.html not found. Checked: ${candidates.join(", ")}. Pass the static directory as an argument or set HOOKY_STUDIO_DIR.`);
+    throw new Error(`Studio index.html not found. Checked: ${candidates.join(", ")}. Pass the static directory as an argument or set PIVOCUT_STUDIO_DIR.`);
   }
   return destination;
 }
@@ -37,7 +37,7 @@ if (require.main === module) {
     for (const file of ["brand.css", "brand-mark.svg", "brand-wordmark.svg", "favicon.svg", "apple-touch-icon.png", "appearance.js"]) {
       copyFileSync(resolve(websiteRoot, "public", file), resolve(destination, file));
     }
-    console.log(`Hooky brand synced to ${destination}`);
+    console.log(`Pivocut brand synced to ${destination}`);
   } else {
     const result = spawnSync(process.execPath, [
       require.resolve("tailwindcss/lib/cli.js"),
@@ -47,7 +47,7 @@ if (require.main === module) {
       "--minify",
     ], {
       cwd: websiteRoot,
-      env: { ...process.env, HOOKY_STUDIO_DIR: destination },
+      env: { ...process.env, PIVOCUT_STUDIO_DIR: destination },
       stdio: "inherit",
     });
     if (result.error) throw result.error;

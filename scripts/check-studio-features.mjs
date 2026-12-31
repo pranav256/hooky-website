@@ -105,7 +105,7 @@ try {
     const downloadEvent = page.waitForEvent("download");
     await page.getByRole("button", { name: "Save SRT", exact: true }).click();
     const download = await downloadEvent;
-    assert.equal(download.suggestedFilename(), "hooky-captions.srt");
+    assert.equal(download.suggestedFilename(), "pivocut-captions.srt");
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     const subtitles = Buffer.concat(chunks).toString("utf8");
