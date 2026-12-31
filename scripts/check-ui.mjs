@@ -44,6 +44,33 @@ const noOverflow = async (label) =>
     ),
     `${label}: horizontal overflow`,
   );
+const brand = JSON.parse(readFileSync(new URL("../public/brand.json", import.meta.url)));
+const checkLogo = async (surface, width) => {
+  if (![390, 1440].includes(width)) return;
+  const appearance = page.getByRole("combobox", { name: "Appearance" });
+  const saved = await appearance.inputValue();
+  for (const mode of ["dark", "light"]) {
+    await appearance.selectOption(mode);
+    await page.waitForFunction((value) => document.documentElement.dataset.theme === value, mode);
+    if (surface === "website") {
+      const logo = page.locator(".site-header .pivocut-logo");
+      assert.equal(await logo.locator("rect").count(), 0, "Wordmark has no backing");
+      const colors = await logo.evaluate((svg) => [
+        getComputedStyle(svg.querySelector("g[stroke]")).stroke,
+        ...Array.from(svg.querySelectorAll(":scope > path"), (path) => getComputedStyle(path).fill),
+      ]);
+      const rgb = (hex) => `rgb(${[1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(", ")})`;
+      assert.deepEqual(colors, [brand[mode].accent, brand[mode].ink, brand[mode].muted].map(rgb));
+    } else {
+      const background = await page.locator(".studio-logo").evaluate((logo) => getComputedStyle(logo).backgroundImage);
+      assert(background.endsWith(`/brand-wordmark${mode === "light" ? "-light" : ""}.svg")`), `${mode} Studio logo uses the matching asset`);
+    }
+    await noOverflow(`${surface} logo ${mode} ${width}`);
+    mkdirSync(".design-review", { recursive: true });
+    await page.screenshot({ path: `.design-review/logo-${surface}-${mode}-${width}.png` });
+  }
+  await appearance.selectOption(saved);
+};
 const checkCovers = async (width) => {
   const cards = page.locator(".story-print");
   await page.waitForFunction(() => document.querySelectorAll(".covers canvas").length === 3);
@@ -400,6 +427,7 @@ try {
     }
     await page.goto(`${website}/docs`, { waitUntil: "networkidle" });
     await noOverflow(`Docs ${width}`);
+    await checkLogo("website", width);
     assert.deepEqual(await page.locator("#subtitles .style-card h3").allTextContents(),
       ["Titanium / Gold", "Hormozi", "Clean", "Minimal", "Emerald", "Crimson", "Yellow"]);
     if (width === 390) await checkResponsivePage();
@@ -415,6 +443,9 @@ try {
     await visible(".docs-search-empty");
     await page.goto(studio, { waitUntil: "networkidle" });
     await noOverflow(`Studio ${width}`);
+    await click("#tab-settings");
+    await checkLogo("studio", width);
+    await click("#tab-studio");
     await click(".jobs-history summary");
     const batchRow = page.locator("#jobs-list li").filter({ hasText: "batch-fixture" });
     assert((await batchRow.textContent()).includes("1 of 3 clips recorded"));
@@ -423,6 +454,11 @@ try {
       await click(`#tab-${tab}`);
       await visible(`#view-${tab}`);
       await noOverflow(`Studio ${tab} ${width}`);
+      if (width === 1440 && ["studio", "settings", "radar"].includes(tab)) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.screenshot({ path: `.design-review/logo-doc-${tab}.png` });
+        await page.setViewportSize({ width, height: 950 });
+      }
       assert.equal(
         await page.locator(`#tab-${tab}`).getAttribute("aria-current"),
         "page",

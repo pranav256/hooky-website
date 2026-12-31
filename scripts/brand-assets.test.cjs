@@ -6,13 +6,31 @@ const { spawnSync } = require("node:child_process");
 const { test } = require("node:test");
 const root = resolve(__dirname, "../public");
 
+test("wordmarks match both UI palettes without a pale backing", () => {
+  const brand = JSON.parse(readFileSync(resolve(root, "brand.json"), "utf8"));
+  const android = require("./brand-assets.cjs").androidAssets();
+  for (const mode of ["dark", "light"]) {
+    const suffix = mode === "light" ? "-light" : "";
+    const svg = readFileSync(resolve(root, `brand-wordmark${suffix}.svg`), "utf8");
+    const xml = android[`res/drawable/ic_pivocut_wordmark${suffix.replace("-", "_")}.xml`];
+    assert.doesNotMatch(svg, /<rect\b/, `${mode} wordmark must be transparent`);
+    assert(svg.includes(`stroke="${brand[mode].accent}"`), `${mode} Cat P uses the UI accent`);
+    for (const color of [brand[mode].ink, brand[mode].muted]) {
+      assert(svg.includes(`fill="${color}"`), `${mode} SVG lettering uses ${color}`);
+      assert(xml.includes(`android:fillColor="${color}"`), `${mode} Android lettering uses ${color}`);
+    }
+    assert(xml.includes(`android:strokeColor="${brand[mode].accent}"`));
+    assert.equal((xml.match(/<path /g) || []).length, brand.mark.paths.length + brand.lockup.lettering.length, `${mode} Android wordmark has no backing path`);
+  }
+});
+
 test("Pivocut uses the approved two-stroke Cat P and release coordinates", () => {
   const brand = JSON.parse(readFileSync(resolve(root, "brand.json"), "utf8"));
   assert.equal(brand.name, "Pivocut");
   assert.equal(brand.viewBox, "0 0 96 96");
   assert.deepEqual(brand.mark, {
     paths: ["M28 83V25h14V11l15 13 17-13v17c7 6 10 13 8 21-2 12-13 18-28 18H28", "M28 76C10 84 7 60 19 56"],
-    strokeWidth: 6.8, strokeLinecap: "round", strokeLinejoin: "round", color: "#a44524",
+    strokeWidth: 6.8, strokeLinecap: "round", strokeLinejoin: "round",
   });
   const constants = readFileSync(resolve(root, "../src/lib/constants.ts"), "utf8");
   for (const value of ["https://pivocut.vercel.app", "https://github.com/pranav256/Pivocut", "https://github.com/pranav256/pivocut-android", "Hooky-${ANDROID_VERSION}.apk"]) assert(constants.includes(value), value);
@@ -73,18 +91,18 @@ test("brand mark geometry and readable foregrounds share one source", () => {
   for (const file of ["brand-mark.svg", "favicon.svg", "brand-wordmark.svg"]) {
     const svg = readFileSync(resolve(root, file), "utf8");
     for (const path of brand.mark.paths) assert(svg.includes(path));
-    for (const attribute of ['stroke="#a44524"', 'stroke-width="6.8"', 'stroke-linecap="round"', 'stroke-linejoin="round"']) assert(svg.includes(attribute), `${file} ${attribute}`);
+    for (const attribute of [`stroke="${brand.dark.accent}"`, 'stroke-width="6.8"', 'stroke-linecap="round"', 'stroke-linejoin="round"']) assert(svg.includes(attribute), `${file} ${attribute}`);
   }
   const wordmark = readFileSync(resolve(root, "brand-wordmark.svg"), "utf8");
   assert.equal(brand.lockup.lettering.length, 2);
-  for (const { path, color } of brand.lockup.lettering) { assert(wordmark.includes(path)); assert(wordmark.includes(color)); }
+  for (const { path, role } of brand.lockup.lettering) { assert(wordmark.includes(path)); assert(wordmark.includes(brand.dark[role])); }
   assert(!wordmark.includes("<text"));
   const android = require("./brand-assets.cjs").androidAssets();
   assert(android["java/dev/pivocut/android/ui/AnalogPalette.kt"].startsWith("package dev.pivocut.android.ui"));
   for (const name of ["ic_pivocut.xml", "ic_pivocut_wordmark.xml", "ic_pivocut_launcher.xml"]) {
     const xml = android[`res/drawable/${name}`];
     for (const path of brand.mark.paths) assert(xml.includes(path));
-    for (const attribute of ['android:strokeColor="#a44524"', 'android:strokeWidth="6.8"', 'android:strokeLineCap="round"', 'android:strokeLineJoin="round"']) assert(xml.includes(attribute), `${name} ${attribute}`);
+    for (const attribute of [`android:strokeColor="${brand.dark.accent}"`, 'android:strokeWidth="6.8"', 'android:strokeLineCap="round"', 'android:strokeLineJoin="round"']) assert(xml.includes(attribute), `${name} ${attribute}`);
   }
   const luminance = (hex) => {
     const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255).map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);

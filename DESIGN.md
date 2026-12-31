@@ -6,7 +6,7 @@ Use a large portrait preview, floating circular tools, a thin scrubber, peach pl
 
 The default palette uses plum black `#150d14`, warm white `#fff7ed` and peach `#ffb48b`. Keep saved Light, Dark and System preferences. Use bold, closely spaced sans-serif headings, restrained monospace labels and rounded controls. Captions and exported cover colors are independent of the application appearance.
 
-`public/brand.json` defines both application palettes, the Cat P strokes and the outlined wordmark. Preserve the approved logo colors `#a44524`, `#292238` and `#655873`; use the light backing in dark contexts. The fitted lockup uses viewBox `6 15 165 56` without changing its paths or transforms. Original canonical SVGs are preserved in `public/pivocut.svg` and `public/pivocut_short.svg`.
+`public/brand.json` defines both application palettes, the Cat P strokes and the outlined wordmark. The logo uses the active palette's accent, text and muted colors on a transparent background. Follow the saved application appearance for every logo. The fitted lockup uses viewBox `6 15 165 56` without changing its paths or transforms. Original selection SVGs are preserved in `public/pivocut.svg` and `public/pivocut_short.svg`.
 
 `npm run sync:brand` generates website assets. `npm run sync:studio -- ../Pivocut/pivocut/web/static` copies the assets into Studio. `npm run build:studio-css -- ../Pivocut/pivocut/web/static` rebuilds Studio's utility CSS. The optional `--android <existing app/src/main directory>` argument writes the Android palette and logo resources to that explicit destination. Review each destination after generation.
 

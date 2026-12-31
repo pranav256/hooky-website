@@ -5,17 +5,15 @@ import { ArrowUpRight, Code2, Menu, X } from "lucide-react";
 import { ANDROID_REPO, REPO_URL } from "@/lib/constants";
 import brand from "../../public/brand.json";
 export function PivocutLogo() {
-  const [x, y, width, height] = brand.lockup.viewBox.split(" ").map(Number);
   const placement = brand.lockup.mark;
   return (
     <svg className="pivocut-logo" viewBox={brand.lockup.viewBox} role="img" aria-label={brand.wordmark}>
-      <rect x={x} y={y} width={width} height={height} rx="4" fill={brand.light.paper} />
       <g transform={`translate(${placement.translateX} ${placement.translateY}) scale(${placement.scaleX} ${placement.scaleY})`}>
-        <g fill="none" stroke={brand.mark.color} strokeWidth={brand.mark.strokeWidth} strokeLinecap={brand.mark.strokeLinecap as "round"} strokeLinejoin={brand.mark.strokeLinejoin as "round"}>
+        <g fill="none" stroke="var(--pivocut-accent)" strokeWidth={brand.mark.strokeWidth} strokeLinecap={brand.mark.strokeLinecap as "round"} strokeLinejoin={brand.mark.strokeLinejoin as "round"}>
           {brand.mark.paths.map((path) => <path key={path} d={path} />)}
         </g>
       </g>
-      {brand.lockup.lettering.map(({ path, color }) => <path key={path} d={path} fill={color} />)}
+      {brand.lockup.lettering.map(({ path, role }) => <path key={path} d={path} fill={role === "ink" ? "var(--pivocut-text)" : "var(--pivocut-muted)"} />)}
     </svg>
   );
 }
