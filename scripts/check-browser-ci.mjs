@@ -13,6 +13,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const studioDir = studioPaths.resolveStudioDir(process.argv[2]);
 const engine = resolve(studioDir, "../../..");
 const unit = spawnSync(process.execPath, ["--test", resolve(engine, "tests/studio-captions.test.cjs"),
+  resolve(engine, "tests/studio-creative.test.cjs"),
   resolve(engine, "tests/studio-covers.test.cjs")], { stdio: "inherit", windowsHide: true });
 assert.equal(unit.status, 0, "Studio JavaScript unit tests must pass before browser checks");
 const editor = spawnSync(process.execPath, [resolve(root, "scripts/check-studio-editor-state.mjs"), studioDir], { stdio: "inherit", windowsHide: true });

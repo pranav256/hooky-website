@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 export async function checkStudioEditor(browser, studio, artifacts, errors) {
   const source = "local:" + "a".repeat(32), projectId = "c".repeat(32);
+  const soundtrack = "local:" + "b".repeat(32);
   const duration = 3.208333;
   const layout = { font_size: 72, bold: false, text_color: "#fff4cc", outline_color: "#120918",
     outline_width: 4, background_color: "#241329", background_opacity: 0.3, position: "top", margin_x: 0.1, margin_y: 0.15 };
@@ -30,7 +31,9 @@ export async function checkStudioEditor(browser, studio, artifacts, errors) {
       if (path === "/api/outputs") return route.fulfill({ json: { files: [], folders: [], count: 0 } });
       if (path === "/api/channels") return route.fulfill({ json: { channels: [] } });
       if (path === "/api/jobs") return route.fulfill({ json: { jobs } });
-      if (path === `/api/sources/${source.slice(6)}/video` || /^\/api\/jobs\/[^/]+\/draft$/.test(path))
+      if (path === "/api/sources" && new URL(request.url()).searchParams.get("kind") === "audio")
+        return route.fulfill({ json: { url: soundtrack, kind: "audio", duration } });
+      if ([source, soundtrack].some(ref => path === "/api/sources/" + ref.slice(6) + "/video") || /^\/api\/jobs\/[^/]+\/draft$/.test(path))
         return route.fulfill({ path: fileURLToPath(new URL("../public/stories/clip-1.mp4", import.meta.url)), contentType: "video/mp4", headers: { "Accept-Ranges": "bytes" } });
       if (path === "/api/projects" || path === `/api/projects/${projectId}`) {
         if (["POST", "PUT"].includes(request.method())) {
@@ -308,6 +311,100 @@ export async function checkStudioEditor(browser, studio, artifacts, errors) {
       assert(await page.locator("#canvas-subtitle-preview").evaluate(node => Math.abs(parseFloat(node.style.fontSize) -
         document.getElementById("preview-canvas-container").clientWidth * 100 / 1080) < 0.001),
       "short caption restores its requested font size");
+
+      await input("caption-0", "Cool moments");
+      await page.locator(".caption-word-editor > summary").first().click();
+      await page.locator(".caption-word-editor").first().getByRole("button", { name: "Enter word timings" }).click();
+      await page.locator(".caption-word-editor > summary").first().click();
+      const cueBounds = await page.evaluate(() => { const cue = editedCaptionCues(selectedHook())[0]; return [cue.start, cue.end]; });
+      const midpoint = Math.round((cueBounds[0] + cueBounds[1]) * 500) / 1000;
+      for (const [word, start, end] of [[1, cueBounds[0], midpoint], [2, midpoint, cueBounds[1]]]) {
+        await page.getByRole("spinbutton", { name: "Caption 1 word " + word + " start", exact: true }).fill(String(start));
+        await page.getByRole("spinbutton", { name: "Caption 1 word " + word + " end", exact: true }).fill(String(end));
+      }
+      assert.equal(await page.locator('.caption-word-row [aria-invalid="true"]').count(), 0);
+      await input("caption-0", "Replacement text");
+      assert.equal(await page.locator(".caption-word-row").count(), 0, "changing text removes obsolete word controls");
+      await page.locator("#editor-undo").click();
+      await page.locator(".caption-word-editor > summary").first().click();
+      await page.locator(".caption-word-row").first().getByRole("button", { name: "Emphasize", exact: true }).click();
+      await input("seek-seconds", midpoint + .01);
+      assert.equal(await page.locator("#canvas-subtitle-preview > span > span").first().evaluate(node => node.style.color), "rgb(255, 217, 61)", "default emphasis color");
+      await input("layout-emphasis-words", "x".repeat(501));
+      assert.match(await page.locator("#editor-field-error").textContent(), /500/);
+      assert(await page.locator("#draft-render-btn").isDisabled());
+      const emphasis = "moments " + "a".repeat(492);
+      await input("layout-emphasis-words", emphasis);
+      await page.locator("#layout-highlight-words").check();
+      await page.locator("#layout-animation").selectOption("pop");
+      await input("seek-seconds", cueBounds[0] + .02);
+      assert.equal((await clip()).caption_track.cues[0].words[0].word, "Cool");
+      assert.equal(await page.locator("#canvas-subtitle-preview > span > span").first().evaluate(node => node.style.color), "rgb(255, 217, 61)");
+      assert.match(await page.locator(".canvas-caption-text").evaluate(node => node.style.transform), /scale\(1(?:, 1)?\)/, "reduced-motion preview keeps caption motion still");
+      await page.locator("#creative-overlays > summary").click();
+      await page.locator("#creative-overlays").getByRole("button", { name: "Add layer", exact: true }).click();
+      await page.locator("#creative-overlays-0-kind").selectOption("sticker");
+      await input("creative-overlays-0-text", "heart");
+      await input("creative-overlays-0-start", 0);
+      await input("creative-overlays-0-end", .3);
+      assert.equal(await page.locator("#creative-preview-overlays svg").count(), 1, "timed sticker paints inside its interval");
+      await input("seek-seconds", (await clip()).end - .01);
+      assert.equal(await page.locator("#creative-preview-overlays svg").count(), 0, "timed sticker leaves outside its interval");
+      await page.locator("#creative-keyframes > summary").click();
+      await input("seek-seconds", (await clip()).start);
+      await page.locator("#creative-keyframes").getByRole("button", { name: "Add keyframe", exact: true }).click();
+      await input("seek-seconds", (await clip()).start + .5);
+      await page.locator("#creative-keyframes").getByRole("button", { name: "Add keyframe", exact: true }).click();
+      await input("creative-keyframes-1-zoom", 1.8);
+      await input("seek-seconds", (await clip()).start + .25);
+      assert.match(await page.locator("#local-source-canvas").evaluate(node => node.style.transform), /scale\(1\.65/);
+      await page.locator("#creative-segments > summary").click();
+      await page.locator("#creative-segments").getByRole("button", { name: "Add cut", exact: true }).click();
+      await page.locator("#creative-segments").getByRole("button", { name: "Add cut", exact: true }).click();
+      await input("creative-segments-1-start", 2.4);
+      await input("creative-segments-1-end", 2.8);
+      await page.locator("#effect-transition").selectOption("fade");
+      await page.locator("#creative-tracks > summary").click();
+      await page.locator("#creative-tracks").getByRole("button", { name: "Add track", exact: true }).click();
+      await input("creative-tracks-0-start", 0);
+      await input("creative-tracks-0-end", .3);
+      const creative = await clip();
+      assert.equal(creative.effects.overlays[0].text, "heart");
+      assert.equal(creative.effects.keyframes.length, 2);
+      assert.equal(creative.effects.segments.length, 2);
+      assert.equal(creative.effects.tracks.length, 1);
+      await page.evaluate(() => seekComposition(.1));
+      assert.equal(await page.locator("#composition-base-video").evaluate(node => node.hidden), false);
+      assert.equal(await page.locator("#creative-preview-tracks video").count(), 1);
+      await page.locator("#editor-undo").click();
+      assert.notEqual((await clip()).effects.tracks[0].end, .3, "timed track edits are undoable");
+      await page.locator("#editor-redo").click();
+      assert.equal((await clip()).effects.tracks[0].end, .3);
+      const trackFile = page.locator('#creative-tracks input[type="file"]');
+      assert.doesNotMatch(await trackFile.getAttribute("accept"), /audio|\.mp3/);
+      await page.locator("#creative-tracks-0-kind").selectOption("audio");
+      assert.match(await trackFile.getAttribute("accept"), /\.mp3/);
+      assert.match(await trackFile.getAttribute("accept"), /\.mp4/);
+      await trackFile.setInputFiles({ name: "interview.mp4", mimeType: "video/mp4", buffer: Buffer.from("fixture") });
+      await page.waitForFunction(() => !sourceUploading);
+      assert.equal((await clip()).effects.tracks[0].source, soundtrack);
+      await page.evaluate(() => seekComposition(.1));
+      assert.equal(await page.locator("#creative-preview-tracks audio").count(), 1);
+      await page.locator("#project-save").click();
+      await page.waitForFunction(() => !projectLoading);
+      assert.deepEqual(savedProject.studio.hooks[0].effects, (await clip()).effects);
+      assert.deepEqual(savedProject.studio.hooks[0].caption_track.cues[0].words, creative.caption_track.cues[0].words);
+      const creativeExpected = await clip();
+      await page.reload({ waitUntil: "networkidle" });
+      await ready();
+      assert.deepEqual((await clip()).effects, creativeExpected.effects, "layers, motion, cuts and tracks reopen");
+      assert.equal((await clip()).subtitle_layout.emphasis_words, emphasis, "long emphasis list reopens");
+      assert.deepEqual((await clip()).caption_track.cues[0].words, creativeExpected.caption_track.cues[0].words, "real word timing reopens");
+      await page.locator("#draft-render-btn").click();
+      await page.waitForFunction(() => !activeJobId && !jobStarting && !jobLoopRunning);
+      assert.deepEqual(requests.at(-1).payload.effects, creativeExpected.effects, "creative effects reach draft export");
+      assert.deepEqual(requests.at(-1).payload.caption_track, creativeExpected.caption_track, "word timing reaches draft export");
+      await page.locator(".club-video-wall").screenshot({ path: fileURLToPath(new URL("studio-editor-creative-" + width + ".png", artifacts)) });
     } catch (error) {
       console.error("Editor failure state", JSON.stringify(await page.evaluate(() => ({
         mode: currentPreviewMode, time: previewSourceTime, sourceChanged: sourceChanged(), busy: studioBusy(),

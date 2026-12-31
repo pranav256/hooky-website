@@ -15,14 +15,14 @@ const field = id => {
 const context = vm.createContext({
   URL, URLSearchParams, AbortSignal, Headers, console,
   window: { __HOOKY_TOKEN__: "PLACEHOLDER", location: { search: "" }, fetch() {}, addEventListener() {} },
-  document: { addEventListener() {}, getElementById: field,
+  document: { addEventListener() {}, getElementById: id => ["creative-editor", "creative-preview-layers"].includes(id) ? null : field(id),
     querySelector: selector => selector === ".canvas-captions" ? field("captions") : null, querySelectorAll: () => [] },
   localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
   sessionStorage: { getItem: () => null },
   IntersectionObserver: class { observe() {} },
 });
 const engine = studioPaths.resolveStudioDir(process.argv[2]);
-for (const name of ["caption-tools.js", "editor.js", "studio.js", "projects.js"])
+for (const name of ["caption-tools.js", "editor.js", "creative-editor.js", "studio.js", "projects.js"])
   vm.runInContext(readFileSync(resolve(engine, name), "utf8"), context, { filename: name });
 const run = source => vm.runInContext(source, context);
 const json = source => JSON.parse(run(`JSON.stringify(${source})`));
@@ -40,6 +40,7 @@ assert.equal(run("editorValues(EFFECT_FIELDS, {text_overlay: '😀'.repeat(121)}
 assert.equal(run("editorValues(SUBTITLE_FIELDS, {font_size: 24}).font_size"), 24);
 assert.equal(run("editorValues(SUBTITLE_FIELDS, {margin_x: 0.26}).margin_x"), 0.08);
 assert.equal(run("editorValues(SUBTITLE_FIELDS, {margin_y: 0.35}).margin_y"), 0.35);
+assert.equal(run("editorValues(EFFECT_FIELDS, {overlays:[{kind: 'text', text: 'Keep me', start:0,end:1}]}).overlays?.[0].text"), "Keep me", "timed layers survive editor normalization");
 for (const [style, font_size, bold, text_color, outline_color, outline_width, margin] of [
   ["hormozi", 68, true, "#FFD93D", "#000000", 7, 520],
   ["clean", 46, false, "#FFFFFF", "#101010", 3, 560],
@@ -85,6 +86,13 @@ assert(run("firstHook.export_selected"), "undo preserves export selection");
 run("undoEditor(true);");
 assert.equal(run("firstHook.title"), "Final edit");
 assert(!Object.hasOwn(json("editorSnapshot(firstHook)"), "export_selected"));
+
+run("firstHook.start = 4; firstHook.effects = { segments: [{ start: 1, end: 3 }] }; updateCaptionControls();");
+assert.equal(field("caption-download").disabled, false, "a retained original cut has captions outside the trim");
+run("firstHook.start = 1.25; firstHook.effects.segments[0].source = 'local:' + 'b'.repeat(32); updateCaptionControls();");
+assert.equal(field("caption-download").disabled, true, "external cuts do not inherit original captions");
+run("delete firstHook.effects; updateCaptionControls();");
+assert.equal(field("caption-download").disabled, false, "the original trim has captions");
 
 run(`
   firstHook.subtitle_layout = editorValues(SUBTITLE_FIELDS, {font_size: 72, text_color: '#ABCDEF'});
