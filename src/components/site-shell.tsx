@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Code2, Menu, X } from "lucide-react";
+import { ArrowUpRight, Code2, Menu, Moon, Sun, X } from "lucide-react";
 import { ANDROID_REPO, REPO_URL } from "@/lib/constants";
 import brand from "../../public/brand.json";
 export function PivocutLogo() {
@@ -60,7 +60,7 @@ export function SiteHeader({ docs = false, view }: { docs?: boolean; view?: stri
           <Link href="/#capabilities" onClick={close}>
             Features
           </Link>
-          <Link href="/#cockpit" onClick={close}>
+          <Link href="/docs#subtitles" onClick={close}>
             Captions
           </Link>
           <Link href="/#compare" onClick={close}>
@@ -78,17 +78,14 @@ export function SiteHeader({ docs = false, view }: { docs?: boolean; view?: stri
           </a>
         </nav>
         <div className="header-actions">
-          <label className="appearance-control">
-            <span className="sr-only">Appearance</span>
-            <select data-appearance defaultValue="system" aria-label="Appearance"
-              ref={(control) => {
-                if (control) control.value = document.documentElement.dataset.appearance || "system";
-              }}>
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
+          <button className="appearance-control" type="button" data-appearance-toggle
+            aria-label="Dark appearance" aria-pressed="true" title="Toggle light or dark appearance"
+            ref={(control) => {
+              control?.setAttribute("aria-pressed", String(document.documentElement.dataset.theme !== "light"));
+            }}>
+            <Sun className="appearance-light" size={18} />
+            <Moon className="appearance-dark" size={18} />
+          </button>
           <Link href="/#install" className="button button-accent button-small">
             Get Pivocut <ArrowUpRight size={16} />
           </Link>
@@ -118,13 +115,16 @@ export function SiteFooter() {
           <Link href="/">Home</Link>
           <Link href="/#workflow">How it works</Link>
           <Link href="/#capabilities">Features</Link>
-          <Link href="/#cockpit">Captions</Link>
+          <Link href="/docs#subtitles">Captions</Link>
           <Link href="/#compare">Cost and privacy</Link>
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             Engine source <Code2 size={14} />
           </a>
           <a href={ANDROID_REPO} target="_blank" rel="noreferrer">Android source <Code2 size={14} /></a>
           <Link href="/docs">Documentation</Link>
+          <a href="https://artulo.vercel.app/" target="_blank" rel="noreferrer">
+            Artulo <ArrowUpRight size={14} />
+          </a>
           <a href={`${REPO_URL}/issues`} target="_blank" rel="noreferrer">
             Issues <ArrowUpRight size={14} />
           </a>

@@ -679,11 +679,6 @@ section[id] {
   align-items: center;
   min-height: 2.75rem;
 }
-.studio-details > a {
-  min-height: 2.75rem;
-  display: inline-flex;
-  align-items: center;
-}
 .footer-top nav a:hover {
   color: var(--pivocut-accent);
 }
@@ -1147,7 +1142,7 @@ ol.docs-feature-list {
   .header-inner, .header-actions, .header-actions .button {
     gap: 0.125rem;
   }
-  .header-actions .button, .appearance-control select {
+  .header-actions .button {
     padding-inline: 0.25rem;
   }
   .header-actions {
@@ -1195,7 +1190,18 @@ ol.docs-feature-list {
 }
 .website .site-header { height: 80px; }
 .website .header-actions { gap: 8px; }
-.appearance-control select { border-radius: 24px; }
+.appearance-control {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid var(--pivocut-line);
+  border-radius: 50%;
+}
+.appearance-control:hover { background: var(--pivocut-raised); }
+html[data-theme="light"] .appearance-dark,
+html:not([data-theme="light"]) .appearance-light { display: none; }
 .docs-sidebar-link.active { color: var(--pivocut-on-accent); background: var(--pivocut-accent); }
 .docs-page :is(.docs-tag, .docs-nav-category) {
   font-weight: 700;
@@ -1222,7 +1228,6 @@ ol.docs-feature-list {
   .website .header-actions { gap: 2px; margin-left: 0; }
   .website .brand { font-size: 21px; }
   .website .header-actions .button { padding-inline: 8px; gap: 3px; }
-  .website .appearance-control select { font-size: 12px; padding-inline: 4px; }
 }
 @container (max-width: 24rem) {
   .header-actions { flex-wrap: wrap; max-width: 100%; }

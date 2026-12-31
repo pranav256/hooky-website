@@ -16,7 +16,6 @@ import {
 import { SiteFooter } from "@/components/site-shell";
 import { CoverStories } from "@/components/cover-stories";
 import { FaqAccordion, InstallTerminal } from "@/components/home-controls";
-import { StudioDemo } from "@/components/studio-demo";
 import { ANDROID_APK, ANDROID_RELEASE, ANDROID_VERSION, REPO_URL } from "@/lib/constants";
 import "./home.css";
 import "./stories.css";
@@ -128,33 +127,6 @@ export default function Home() {
                 <span className="step-example">{example}</span>
               </article>
             ))}
-          </div>
-        </section>
-
-        <section id="cockpit" className="section studio-section">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Studio / Interactive tour</p>
-              <h2>Try the <em>captions.</em></h2>
-            </div>
-            <p>
-              Try a sample script and compare caption styles. Changes stay in this tab until you reload. Install Studio to render a video.
-            </p>
-          </div>
-          <StudioDemo />
-          <div className="studio-details">
-            <span>
-              <Crop size={16} /> Auto, fit &amp; crop
-            </span>
-            <span>
-              <Subtitles size={16} /> Caption presets
-            </span>
-            <span>
-              <FolderOpen size={16} /> Saved projects
-            </span>
-            <Link href="/docs#web-studio">
-              Read the Studio guide <ArrowUpRight size={15} />
-            </Link>
           </div>
         </section>
 

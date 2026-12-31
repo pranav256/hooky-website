@@ -59,7 +59,7 @@ test("appearance starts dark, preserves explicit choice and follows system when 
   for (const blocked of [false, true]) {
     const listeners = {}, media = { matches: true, addEventListener: (event, handler) => { listeners.media = handler; } };
     const control = { value: "system", matches: () => true };
-    const document = { documentElement: { dataset: {} }, querySelectorAll: () => [control], addEventListener: (event, handler) => { listeners[event] = handler; } };
+    const document = { documentElement: { dataset: {} }, querySelectorAll: (selector) => selector === "[data-appearance]" ? [control] : [], addEventListener: (event, handler) => { listeners[event] = handler; } };
     const stored = {};
     runInNewContext(readFileSync(resolve(root, "appearance.js"), "utf8"), {
       document,
@@ -83,6 +83,42 @@ test("appearance starts dark, preserves explicit choice and follows system when 
     listeners.media();
     assert.equal(document.documentElement.dataset.theme, "dark");
     if (!blocked) assert.equal(stored["pivocut-appearance"], "light");
+  }
+});
+
+test("appearance toggle follows the rendered mode and preserves select compatibility", () => {
+  for (const blocked of [false, true]) {
+    const listeners = {}, attributes = {}, stored = { "pivocut-appearance": "system" };
+    const media = { matches: false, addEventListener: (event, handler) => { listeners.media = handler; } };
+    const select = { value: "system", matches: () => true };
+    const toggle = { setAttribute: (name, value) => { attributes[name] = value; } };
+    const document = {
+      documentElement: { dataset: {} },
+      querySelectorAll: (selector) => selector === "[data-appearance]" ? [select] : [toggle],
+      addEventListener: (event, handler) => { listeners[event] = handler; },
+    };
+    runInNewContext(readFileSync(resolve(root, "appearance.js"), "utf8"), {
+      document,
+      window: { matchMedia: () => media, addEventListener: (event, handler) => { listeners[event] = handler; } },
+      localStorage: { getItem: (key) => stored[key] ?? null, setItem: (key, value) => { if (blocked) throw new Error("disabled"); stored[key] = value; } },
+    });
+    assert.equal(typeof listeners.click, "function");
+    assert.equal(attributes["aria-pressed"], "false");
+    listeners.DOMContentLoaded();
+    const event = { target: { closest: (selector) => selector === "[data-appearance-toggle]" ? toggle : null } };
+    listeners.click(event);
+    assert.equal(document.documentElement.dataset.theme, "dark");
+    assert.equal(select.value, "dark");
+    assert.equal(attributes["aria-pressed"], "true");
+    listeners.click({ target: { closest: () => null } });
+    assert.equal(document.documentElement.dataset.theme, "dark");
+    listeners.click(event);
+    assert.equal(document.documentElement.dataset.theme, "light");
+    assert.equal(select.value, "light");
+    assert.equal(attributes["aria-pressed"], "false");
+    assert.equal(stored["pivocut-appearance"], blocked ? "system" : "light");
+    listeners.change({ target: Object.assign(select, { value: "dark" }) });
+    assert.equal(attributes["aria-pressed"], "true");
   }
 });
 

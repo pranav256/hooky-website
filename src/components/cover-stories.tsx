@@ -136,7 +136,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
   const mediaTools = <div className="media-tools" aria-label="Clip tools">
     <button aria-label="Edit cover headline" onClick={() => showControls()}><Pencil /></button>
     <button aria-label="Adjust cover framing" onClick={() => showControls("cover-crop")}><Crop /></button>
-    <a href="#cockpit" aria-label="Try the caption editor"><Subtitles /></a>
+    <a href="/docs#subtitles" aria-label="Explore caption styles"><Subtitles /></a>
   </div>;
   const stamp = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
   const transport = <div className="transport">
@@ -227,7 +227,7 @@ export function CoverStories({ children }: { children: ReactNode }) {
               </div>
               <div className="mat"><div className="review-top"><span>Clip preview</span><span>{count}</span></div>{preview}{transport}{status}</div>
               <aside>{controls}<p className="help">Save cover downloads a PNG. The clip stays unchanged. Edits last until you reload.</p>
-                <a className="story-link" href="#cockpit">Try the caption editor <ArrowRight /></a>
+                <a className="story-link" href="/docs#subtitles">Explore caption styles <ArrowRight /></a>
               </aside>
             </div>
           </section> : <section className="phone">

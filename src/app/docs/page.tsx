@@ -864,7 +864,7 @@ D:/Videos/Podcast_Episode_42.mp4 | clips=5 | min=20 max=55 | style=yellow`}</cod
                 Studio shows the active word, with the clip title above it for
                 Titanium and Emerald. The exported video highlights each word
                 as it starts and keeps earlier words highlighted until the line
-                changes. Compare both views in the <Link href="/#cockpit">sample editor</Link>.
+                changes. The examples below show the available styles.
               </p>
             </div>
 

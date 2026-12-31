@@ -45,12 +45,19 @@ const noOverflow = async (label) =>
     `${label}: horizontal overflow`,
   );
 const brand = JSON.parse(readFileSync(new URL("../public/brand.json", import.meta.url)));
+const setWebsiteAppearance = async (mode, key = "Enter") => {
+  const toggle = page.getByRole("button", { name: "Dark appearance", exact: true });
+  if (await page.locator("html").getAttribute("data-theme") !== mode) await toggle.press(key);
+  await page.waitForFunction((value) => document.documentElement.dataset.theme === value, mode);
+  assert.equal(await toggle.getAttribute("aria-pressed"), String(mode === "dark"));
+};
 const checkLogo = async (surface, width) => {
   if (![390, 1440].includes(width)) return;
   const appearance = page.getByRole("combobox", { name: "Appearance" });
-  const saved = await appearance.inputValue();
+  const saved = surface === "website" ? await page.locator("html").getAttribute("data-theme") : await appearance.inputValue();
   for (const mode of ["dark", "light"]) {
-    await appearance.selectOption(mode);
+    if (surface === "website") await setWebsiteAppearance(mode, "Space");
+    else await appearance.selectOption(mode);
     await page.waitForFunction((value) => document.documentElement.dataset.theme === value, mode);
     if (surface === "website") {
       const logo = page.locator(".site-header .pivocut-logo");
@@ -61,15 +68,25 @@ const checkLogo = async (surface, width) => {
       ]);
       const rgb = (hex) => `rgb(${[1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(", ")})`;
       assert.deepEqual(colors, [brand[mode].accent, brand[mode].ink, brand[mode].muted].map(rgb));
+      if (await page.locator(".opening .outlined").count()) {
+        await page.waitForFunction((color) => getComputedStyle(document.querySelector(".opening .outlined")).color === color, rgb(brand[mode].ink));
+      }
     } else {
       const background = await page.locator(".studio-logo").evaluate((logo) => getComputedStyle(logo).backgroundImage);
       assert(background.endsWith(`/brand-wordmark${mode === "light" ? "-light" : ""}.svg")`), `${mode} Studio logo uses the matching asset`);
     }
     await noOverflow(`${surface} logo ${mode} ${width}`);
     mkdirSync(".design-review", { recursive: true });
-    await page.screenshot({ path: `.design-review/logo-${surface}-${mode}-${width}.png` });
+    const route = surface === "website" ? `-${new URL(page.url()).pathname.includes("docs") ? "docs" : "home"}` : "";
+    await page.screenshot({ path: `.design-review/logo-${surface}${route}-${mode}-${width}.png` });
+    if (surface === "website") {
+      await page.getByRole("link", { name: "Artulo", exact: true }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `.design-review/footer${route}-${mode}-${width}.png` });
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
   }
-  await appearance.selectOption(saved);
+  if (surface === "website") await setWebsiteAppearance(saved);
+  else await appearance.selectOption(saved);
 };
 const checkCovers = async (width) => {
   const cards = page.locator(".story-print");
@@ -170,7 +187,7 @@ const checkResponsivePage = async () => {
       document.documentElement.style.fontSize = "200%";
       await document.fonts.ready;
       const elements = document.querySelectorAll(
-        "#top, .header-actions, a, button, select, h1, h2, h3, .demo-heading, .code-block, .flow-step",
+        "#top, .header-actions, a, button, select, h1, h2, h3, .code-block, .flow-step",
       );
       return [...elements].filter((el) => {
         const box = el.getBoundingClientRect();
@@ -241,6 +258,15 @@ try {
     await page.setViewportSize({ width, height: 950 });
     const response = await page.goto(website, { waitUntil: "networkidle" });
     assert.equal(response.status(), 200);
+    assert.equal(await page.locator("#cockpit, .studio-demo, .appearance-control select").count(), 0);
+    assert.equal(await page.getByText("Studio / Interactive tour", { exact: true }).count(), 0);
+    assert.equal(await page.locator('a[href$="#cockpit"]').count(), 0);
+    const artulo = page.getByRole("link", { name: "Artulo", exact: true });
+    assert(await artulo.isVisible());
+    assert.equal(await artulo.getAttribute("href"), "https://artulo.vercel.app/");
+    assert.equal(await artulo.getAttribute("target"), "_blank");
+    assert((await artulo.getAttribute("rel")).includes("noreferrer"));
+    await checkLogo("website", width);
     await checkCovers(width);
     await noOverflow(`Website ${width}`);
     const insets = await page.locator("#capabilities .feature-row").evaluateAll((rows) =>
@@ -252,134 +278,6 @@ try {
     );
     assert.equal(insets.length, 3);
     assert(insets.every((inset) => inset >= 15), `Feature card insets at ${width}px: ${insets}`);
-    if (width === 390) {
-      await visible(".frame-fit .demo-ambient");
-      await visible(".demo-caption.caption-gold");
-      for (const [label, style] of [
-        ["Titanium / Gold", "gold"], ["Hormozi", "hormozi"], ["Clean", "clean"],
-        ["Minimal", "minimal"], ["Emerald", "emerald"], ["Crimson", "crimson"],
-        ["Yellow", "yellow"], ["Auto", "gold"],
-      ]) {
-        const button = page.locator(".demo-styles").getByRole("button", { name: label, exact: true });
-        await button.press("Enter");
-        assert.equal(await button.getAttribute("aria-pressed"), "true");
-        await visible(`.demo-caption.caption-${style}`);
-        assert.equal(await page.locator(".caption-title").count(), ["gold", "emerald"].includes(style) ? 1 : 0);
-        assert.equal(await page.locator(".caption-word").textContent(), "Make");
-      }
-      const playback = page.locator(".caption-play");
-      assert.equal(await playback.textContent(), "Play captions");
-      await playback.press("Enter");
-      await page.waitForFunction(() => document.querySelector(".caption-word")?.textContent === "something");
-      await playback.press("Space");
-      assert.equal(await playback.textContent(), "Play captions");
-      await click('.caption-modes button:has-text("Export")');
-      const exportWords = page.locator(".export-caption span");
-      assert.deepEqual((await exportWords.allTextContents()).map(text => text.trim()), ["MAKE", "SOMETHING", "WORTH", "WATCHING"]);
-      assert.deepEqual(await exportWords.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color)),
-        ["rgb(229, 192, 123)", "rgb(255, 255, 255)", "rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
-      await playback.click();
-      await page.waitForFunction(() => document.querySelector(".export-caption span")?.textContent === "THE");
-      await click('.caption-modes button:has-text("Studio")');
-      assert.equal(await playback.textContent(), "Play captions");
-      await click('.demo-segmented button:has-text("Center crop")');
-      await page.locator("#demo-crop").press("End");
-      assert.equal(await page.locator(".frame-center img").evaluate((img) => getComputedStyle(img).objectPosition), "100% 50%");
-    }
-    await click(".moment-card:nth-of-type(2)");
-    assert.equal(
-      await page
-        .locator(".moment-card:nth-of-type(2)")
-        .getAttribute("aria-pressed"),
-      "true",
-    );
-    if (width === 390) assert.equal(await page.locator("#demo-crop").inputValue(), "50");
-    await click('.demo-style:has-text("Clean")');
-    await visible(".demo-caption.caption-clean");
-    await click('.demo-segmented button:has-text("Canvas")');
-    await visible(".frame-fit");
-    await click(".demo-heading button");
-    await visible(".demo-notice");
-    await click('button[aria-label="Dismiss export message"]');
-    assert(!(await page.locator(".demo-notice").count()));
-    await click('.demo-sidebar button:has-text("Channel radar")');
-    await visible(".demo-alt");
-    await click('.demo-alt button:has-text("Back to clip editor")');
-    await visible(".demo-workbench");
-    await page.locator("#demo-topic").fill("permission");
-    await page.locator("#demo-topic").press("Enter");
-    assert.equal(await page.locator(".moment-card").count(), 1);
-    await page.locator("#demo-topic").fill("unlikely-sample-topic");
-    await page.locator("#demo-topic").press("Enter");
-    await visible(".demo-empty");
-    assert(await page.locator(".demo-heading button").isDisabled());
-    await click('.demo-empty button:has-text("Clear topic")');
-    assert.equal(await page.locator(".moment-card").count(), 3);
-    await page.locator("#demo-caption-search").fill("unlikely-caption");
-    assert.equal(await page.locator(".demo-phrase").count(), 0);
-    await click('.demo-caption-editor button:has-text("Clear search")');
-    await page.locator("#demo-caption-search").fill("worth");
-    await page.locator("#demo-phrase-0").fill("Edited while searching");
-    assert(
-      await page
-        .locator("#demo-phrase-0")
-        .evaluate((el) => el === document.activeElement),
-    );
-    await page.locator("#demo-caption-search").fill("");
-    await page.locator("#demo-phrase-0").fill("A corrected sample caption");
-    assert.equal(
-      await page.locator(".caption-word").textContent(),
-      "A",
-    );
-    await click(".demo-project summary");
-    await page.locator("#demo-project-name").fill("");
-    await click('.demo-project button:has-text("Save sample")');
-    assert(
-      (await page.locator(".demo-project-status").textContent()).includes(
-        "Enter a project name",
-      ),
-    );
-    await page.locator("#demo-project-name").fill(`Interview cut ${width}`);
-    await page.locator("#demo-phrase-0").fill("");
-    assert(await page.locator(".demo-heading button").isDisabled());
-    await click('.demo-project button:has-text("Save sample")');
-    assert(
-      (await page.locator(".demo-project-status").textContent()).includes(
-        "Correct empty caption",
-      ),
-    );
-    await page.locator("#demo-phrase-0").fill("A corrected sample caption");
-    await page.locator('.demo-project button:has-text("Save as new")').focus();
-    await page.keyboard.press("Enter");
-    assert(
-      (await page.locator(".demo-project-status").textContent()).includes(
-        "Saved",
-      ),
-    );
-    await page.locator("#demo-phrase-0").fill("Unsaved edit");
-    await click('.demo-style:has-text("Hormozi")');
-    await click('.demo-segmented button:has-text("Center crop")');
-    await click('.demo-crop button:has-text("Reset crop")');
-    await click('.demo-project button:has-text("Open project")');
-    await visible(".demo-project-list");
-    await click(`button[aria-label="Open sample Interview cut ${width}"]`);
-    assert.equal(
-      await page.locator("#demo-phrase-0").inputValue(),
-      "A corrected sample caption",
-    );
-    await visible(".demo-caption.caption-clean");
-    await visible(".frame-fit");
-    if (width === 390) {
-      await click('.demo-segmented button:has-text("Center crop")');
-      assert.equal(await page.locator("#demo-crop").inputValue(), "100");
-      await click('.demo-crop button:has-text("Reset crop")');
-      assert.equal(await page.locator("#demo-crop").inputValue(), "50");
-    }
-    await click('.demo-caption-editor button:has-text("Reset phrase 1")');
-    assert.equal(
-      await page.locator("#demo-phrase-0").inputValue(),
-      "Make something worth watching",
-    );
     await click('.os-tabs button:has-text("Windows")');
     assert(
       (await page.locator(".terminal-code pre").textContent()).includes(
@@ -431,13 +329,17 @@ try {
     assert.deepEqual(await page.locator("#subtitles .style-card h3").allTextContents(),
       ["Titanium / Gold", "Hormozi", "Clean", "Minimal", "Emerald", "Crimson", "Yellow"]);
     if (width === 390) await checkResponsivePage();
-    await page.getByRole("combobox", { name: "Appearance" }).selectOption("dark");
+    await setWebsiteAppearance("dark");
     await page.locator(".site-header .brand").click();
     await page.waitForURL(new URL("/", website).href);
-    await page.waitForFunction(() => document.querySelector("[data-appearance]")?.value === "dark");
-    assert.equal(await page.getByRole("combobox", { name: "Appearance" }).inputValue(), "dark");
+    await page.waitForFunction(() => document.querySelector("[data-appearance-toggle]")?.getAttribute("aria-pressed") === "true");
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
-    await page.getByRole("combobox", { name: "Appearance" }).selectOption("system");
+    await setWebsiteAppearance("light", "Space");
+    await page.reload({ waitUntil: "networkidle" });
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+    assert.equal(await page.getByRole("button", { name: "Dark appearance", exact: true }).getAttribute("aria-pressed"), "false");
+    assert.equal(await page.evaluate(() => localStorage.getItem("pivocut-appearance")), "light");
+    await setWebsiteAppearance("dark");
     await page.goto(`${website}/docs`, { waitUntil: "networkidle" });
     await page.locator(".docs-search-input").fill("unlikely-section-name");
     await visible(".docs-search-empty");
@@ -481,21 +383,6 @@ try {
     await noOverflow(`Gallery ${width}`);
   }
   assert.equal(await page.locator(".stories video").count(), 0, "Playback waits for a request with reduced motion");
-  await page.locator("#demo-topic").fill("perspective");
-  await page.locator("#demo-topic").press("Enter");
-  assert.equal(
-    await page.locator(".caption-title").textContent(),
-    "A different kind of perspective",
-  );
-  const step = page.getByRole("button", { name: "Next caption", exact: true });
-  await step.press("Enter");
-  assert.equal(await page.locator(".caption-word").textContent(), "different");
-  await click('.caption-modes button:has-text("Export")');
-  await step.press("Enter");
-  assert.equal(await page.locator(".export-caption span").nth(1).evaluate(word => getComputedStyle(word).color), "rgb(229, 192, 123)");
-  await page.locator("#demo-phrase-1").fill("Corrected second phrase");
-  assert.equal(await page.locator(".caption-modes button[aria-pressed=true]").textContent(), "Export");
-  assert((await page.locator(".export-caption").textContent()).includes("CORRECTED"));
   assert(
     !(await page.locator(".stories").textContent()).includes(
       "Speaker tracking",
@@ -505,7 +392,7 @@ try {
   assert.equal(await page.locator(".stories video").count(), 0, "Motion preference changes must not start video");
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
-    "Passed: responsive website, docs, all five studio views, interactive tour, commands, navigation, media assets, and reduced-motion playback.",
+    "Passed: responsive website, docs, all five studio views, appearance toggle, Artulo link, commands, navigation, media assets, and reduced-motion playback.",
   );
 } catch (error) {
   mkdirSync(".design-review", { recursive: true });
